@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { glob, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import { siteConfig } from '../src/site.config';
@@ -6,9 +6,6 @@ import type { ContentPage } from '../src/content/types';
 
 const { posts } = JSON.parse(await readFile('src/generated/content.json', 'utf8')) as {
   posts: ContentPage[];
-};
-const manifest = JSON.parse(await readFile('.output/server/foldkit.build.json', 'utf8')) as {
-  prerendered: string[];
 };
 const origin = 'https://edmundmiller.dev';
 const escape = (value: string) =>
@@ -28,11 +25,6 @@ async function write(path: string, body: string | Uint8Array) {
   await writeFile(join('dist', path), body);
 }
 
-// Foldkit prerenders directories; Cloudflare's static 404 contract is a file.
-await rename('dist/404.html/index.html', 'dist/404.generated.html');
-await rm('dist/404.html', { recursive: true });
-await rename('dist/404.generated.html', 'dist/404.html');
-
 await write(
   'rss.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -44,9 +36,12 @@ await write(
     .join('')}
 </channel></rss>`,
 );
-const paths = manifest.prerendered.filter(
-  (path) => !['/404.html', '/places/', '/admonitions-demo/'].includes(path),
-);
+const htmlPaths: string[] = [];
+for await (const path of glob('**/index.html', { cwd: 'dist' })) htmlPaths.push(path);
+const paths = htmlPaths
+  .map((path) => `/${path.replace(/index\.html$/, '')}`)
+  .filter((path) => !['/places/', '/admonitions-demo/'].includes(path))
+  .sort();
 await write(
   'sitemap-0.xml',
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((path) => `<url><loc>${escape(origin + path)}</loc></url>`).join('')}</urlset>`,

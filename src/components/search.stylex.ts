@@ -31,6 +31,12 @@ export const styles = stylex.create({
     backgroundColor: colors.backdrop,
     position: 'fixed',
   },
+  viewport: {
+    inset: 0,
+    overflow: 'auto',
+    overscrollBehavior: 'contain',
+    position: 'fixed',
+  },
   dialog: {
     borderColor: colors.focus,
     borderRadius: {

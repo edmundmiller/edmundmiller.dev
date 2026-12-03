@@ -210,7 +210,7 @@ function untrackedPatch(root: string, path: string): FileChange | undefined {
 
 interface Base {
   readonly label: string;
-  readonly commit?: string;
+  readonly commit?: string | undefined;
   readonly note?: string;
 }
 

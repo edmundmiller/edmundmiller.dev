@@ -1,7 +1,7 @@
 # Edmund Miller's personal site
 
-A [Foldkit](https://foldkit.dev/) application, prerendered with Vite and served by a Cloudflare
-Worker. Foldkit owns every page and interactive state. No Astro, React, JSX runtime, or component
+A native [Effect UI](https://effect.website/blog/releases/effect/42) application, prerendered with Vite and served by a Cloudflare
+Worker. Effect UI owns every page and interactive state. No Astro, React, JSX runtime, or component
 islands remain. The Cactus visual design and existing public URLs are retained.
 
 ## Development
@@ -39,14 +39,13 @@ not run as part of ordinary local development or CI commands.
 - `src/app/model.ts`: schema-backed Model/Messages, pure update, Effect Commands and Subscriptions.
   Routing, theme, search query/results/tag filter, callouts, code-copy feedback, and chart selection
   are visible here. Browser APIs run in Commands, not the view.
-- `src/app/route.ts`: typed routes and URL parsing. Internal page links use Foldkit navigation;
+- `src/app/route.ts`: typed routes and URL parsing. Internal page links use scoped Effect UI navigation subscriptions that preserve trailing slashes;
   assets and feeds use document loads. Fragment links scroll to their target.
 - `src/app/view.ts` and `pages.ts`: shell and page views, shared by server rendering and hydration.
-- `src/app/widgets.ts`: native Foldkit chart and logo. Canvas drawing uses scoped Mount resources;
+- `src/app/widgets.ts`: native Effect UI chart and logo. Canvas drawing uses scoped Mount resources;
   cleanup cancels frames and disconnects observers. No independent application roots.
-- `src/entry.server.ts`: prerendering and document head. `metadata.ts` keeps rich SEO metadata
-  synchronized on client navigation. `src/app/entry.ts` hydrates the server-rendered application.
-- `vite.config.ts`: Foldkit's official Vite integration pairs server/client builds and build IDs.
+- `src/entry.server.ts`: HTTP rendering and prerender paths. The application's `head` uses Effect UI's Head/HtmlHead with `metadata.ts` for SEO metadata on the server and on navigation. `src/app/entry.ts` hydrates the server-rendered application.
+- `vite.config.ts`: Effect UI's bundled Vite integration builds and prerenders using `index.html` as the document template.
 
 To add behavior, add a Message, handle it in update, and render from Model. Use Commands for
 one-shot effects, Subscriptions for events, and Mount for resources tied to a DOM node's lifetime.
@@ -54,14 +53,13 @@ Keep init deterministic: the server does not execute browser effects.
 
 ## Content is data
 
-`scripts/compile-content.ts` parses Markdown into `ContentNode` data rendered by Foldkit. It supports
+`scripts/compile-content.ts` parses Markdown into `ContentNode` data rendered by Effect UI. It supports
 GFM, footnotes, reference links, trusted static HTML, highlighted code, local images, nested
 callouts and YouTube directives. Frontmatter and slug rules live in `src/content.config.ts`.
 
 Posts remain in `src/content/post/`; standalone prose is in `src/pages/*.mdx`. Legacy `.mdx`
 extensions are accepted as Markdown, **not executable MDX**. Imports, JSX and scripts fail the
-build. See `src/content/AGENTS.md` for directive syntax. The custom compiler retains content features
-that `@foldkit/markdown` does not yet support.
+build. See `src/content/AGENTS.md` for directive syntax. The custom compiler retains the site's content contract independently of the UI runtime.
 
 `src/generated/`, `public/generated/`, `.output/` and `dist/` are ignored build output. Never edit
 them. HTML, feeds and agent exports all consume the same validated production collection. The
@@ -89,7 +87,7 @@ runs prose-rule and closeout-hook tests. `DESIGN.md` and `docs/stylex.md` govern
 See [anti-slop tooling](docs/anti-slop.md) for approved staged activation: normal offline lint,
 the explicit strict proposal, semantic opt-ins, and disclosure scope. Full strict adoption remains pending.
 
-`test:app` runs [Foldkit Story and Scene](https://foldkit.dev/testing) tests colocated in
+`test:app` runs Effect UI Story and HtmlScene tests colocated in
 `src/app/`. Story checks state transitions and Command arguments; Scene drives the real search
 and shell views, including menus, callouts, and state across route changes. Neither executes
 Command Effects or starts a browser. Vitest compiles real StyleX styles and enables the
@@ -117,9 +115,7 @@ Exit 0 proves only these static contracts, not browser interactions, Worker beha
 image equivalence, or performance. Keep `test:site` and the before/after browser audit alongside it.
 Node 24 runs this script directly so browser callbacks are not rewritten by a TypeScript bundler.
 
-Foldkit `0.169.0` and `@foldkit/vite-plugin` `0.28.0` are pinned. SSR is experimental; consult the
-[matching source](https://github.com/foldkit/foldkit/tree/foldkit%400.169.0) and
-[AI overview](https://foldkit.dev/ai/overview) before upgrading, and rerun hydration tests.
+`effect` is pinned to npm `4.2.0`; core UI, HTML host, kit, testing, SSR and Vite integration are bundled subpaths, with no separate UI package. UI APIs are unstable across minor releases. Consult `node_modules/effect/AGENTS.md` and the installed guides under `node_modules/effect/ai-docs/src/90_ui/` before upgrading, and rerun hydration tests. TypeScript uses `strict` and `exactOptionalPropertyTypes` as required by those guides.
 
 ## Deployment
 

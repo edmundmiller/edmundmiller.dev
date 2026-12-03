@@ -14,7 +14,7 @@ description = "Install project dependencies"
 run = "pnpm install --frozen-lockfile"
 
 [tasks.dev]
-description = "Start the Foldkit development server"
+description = "Start the Effect UI development server"
 run = "pnpm dev"
 
 [tasks.lint]

@@ -1,10 +1,6 @@
-import * as Dialog from '@foldkit/ui/dialog';
-import { Effect, Option, Schema, Stream } from 'effect';
-import { Command, Render, Subscription, Update, type Runtime } from 'foldkit';
-import { focus } from 'foldkit/dom';
-import { defineMessageUnion } from 'foldkit/message';
-import { UrlRequest, load, pushUrl } from 'foldkit/navigation';
-import { Url, toString as urlToString } from 'foldkit/url';
+import { Effect, Queue, Schema, Stream } from 'effect';
+import { Command, Component, Renderer, Subscription, UiSchema } from 'effect/ui';
+import { Html, HtmlSubscription } from 'effect/ui/html';
 import { Route, decodeUrlPart, isPagePath, routeFromPath } from './route';
 import { trackPageView } from './analytics';
 
@@ -12,7 +8,7 @@ const Theme = Schema.Literals(['light', 'dark']);
 const SearchResult = Schema.Struct({
   url: Schema.String,
   title: Schema.String,
-  excerpt: Schema.String,
+  excerpt: Schema.Array(Schema.Struct({ text: Schema.String, highlighted: Schema.Boolean })),
 });
 export const Model = Schema.Struct({
   route: Route,
@@ -22,7 +18,7 @@ export const Model = Schema.Struct({
   followsSystemTheme: Schema.Boolean,
   isReady: Schema.Boolean,
   isMenuOpen: Schema.Boolean,
-  searchDialog: Dialog.Model,
+  isSearchOpen: Schema.Boolean,
   searchStatus: Schema.Literals(['idle', 'loading', 'ready', 'failed']),
   searchQuery: Schema.String,
   searchTag: Schema.String,
@@ -35,15 +31,11 @@ export const Model = Schema.Struct({
 });
 export type Model = typeof Model.Type;
 
-export const Message = defineMessageUnion({
-  ClickedLink: { request: UrlRequest },
-  ChangedUrl: { url: Url },
-  CompletedNavigate: {},
-  CompletedLoad: {},
-  CompletedPageEffects: {},
+export const Message = UiSchema.TaggedEnum({
+  ClickedLink: { href: Schema.String },
+  ChangedUrl: { pathname: Schema.String },
   ClickedCallout: { id: Schema.String, expanded: Schema.Boolean },
   HoveredChartYear: { year: Schema.NullOr(Schema.String) },
-  CompletedMountLogo: {},
   RequestedScrollTop: {},
   ChangedHeroVisibility: { visible: Schema.Boolean },
   ClickedCopyCode: { id: Schema.String, text: Schema.String },
@@ -53,10 +45,8 @@ export const Message = defineMessageUnion({
   ClickedTheme: {},
   ChangedSystemTheme: { theme: Theme },
   CompletedReadTheme: { theme: Theme, followsSystemTheme: Schema.Boolean },
-  CompletedApplyTheme: {},
   RequestedSearch: {},
-  CompletedFocusSearch: {},
-  GotSearchDialogMessage: { message: Dialog.Message },
+  RequestedCloseSearch: {},
   ChangedSearchQuery: { query: Schema.String },
   ChangedSearchTag: { tag: Schema.String },
   CompletedSearch: {
@@ -69,64 +59,42 @@ export const Message = defineMessageUnion({
 });
 export type Message = typeof Message.Type;
 
-const searchDialogFold = {
-  read: (model: Model) => Option.some(model.searchDialog),
-  write: (model: Model, searchDialog: Dialog.Model): Model => ({ ...model, searchDialog }),
-  toParentMessage: (message: Dialog.Message): Message =>
-    Message.GotSearchDialogMessage({ message }),
-  foldOutMessage: Dialog.OutMessage.match<Update.Step<Model, Message>>({
-    Opened: () => (model) => ({
-      model: { ...model, isMenuOpen: false },
-      commands:
-        model.searchStatus === 'failed'
-          ? [Search({ query: model.searchQuery, tag: model.searchTag })]
-          : [],
-    }),
-    Closed: () => (model) => ({ model }),
+export const mainRef = Html.ref('main', 'main');
+export const searchInputRef = Html.ref('search-input', 'input');
+export const FocusSearch = Command.make('FocusSearch', {}, () =>
+  Effect.gen(function* () {
+    const input = yield* (yield* Renderer.Refs).lookup(searchInputRef);
+    if (input._tag === 'Some') input.value.focus();
+    return Component.noop;
   }),
-};
-const foldSearchDialog = Update.foldChild({ ...searchDialogFold, update: Dialog.update });
-const openSearchDialog = Update.foldChildStep({ ...searchDialogFold, update: Dialog.open });
-const closeSearchDialog = Update.foldChildStep({ ...searchDialogFold, update: Dialog.close });
+);
 
-const FocusSearch = Command.define('FocusSearch', {
-  messages: [Message.CompletedFocusSearch],
-  execute: focus('#site-search-input').pipe(
-    // Closing or navigating before the DOM commit can remove the input.
-    Effect.ignore,
-    Effect.as(Message.CompletedFocusSearch()),
-  ),
-});
-
-const Navigate = Command.define('Navigate', {
-  args: { url: Schema.String },
-  messages: [Message.CompletedNavigate],
-  execute: ({ url }) => pushUrl(url).pipe(Effect.as(Message.CompletedNavigate())),
-});
-const CopyCode = Command.define('CopyCode', {
-  args: { id: Schema.String, text: Schema.String },
-  messages: [Message.CompletedCopyCode],
-  execute: ({ id, text }) =>
+export const Navigate = Command.make('Navigate', { args: { href: Schema.String } }, ({ href }) =>
+  Effect.sync(() => {
+    history.pushState(null, '', href);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    return Component.noop;
+  }),
+);
+const CopyCode = Command.make(
+  'CopyCode',
+  { args: { id: Schema.String, text: Schema.String } },
+  ({ id, text }) =>
     Effect.tryPromise(() => navigator.clipboard.writeText(text)).pipe(
-      Effect.map(() => Message.CompletedCopyCode({ id, succeeded: true })),
-      Effect.catch(() => Effect.succeed(Message.CompletedCopyCode({ id, succeeded: false }))),
+      Effect.match({
+        onSuccess: () => Message.CompletedCopyCode({ id, succeeded: true }),
+        onFailure: () => Message.CompletedCopyCode({ id, succeeded: false }),
+      }),
     ),
-});
-const Load = Command.define('Load', {
-  args: { href: Schema.String },
-  messages: [Message.CompletedLoad],
-  execute: ({ href }) => load(href).pipe(Effect.as(Message.CompletedLoad())),
-});
+);
 
-export const PageEffects = Command.define('PageEffects', {
-  args: { scroll: Schema.Boolean, track: Schema.Boolean },
-  messages: [Message.CompletedPageEffects],
-  execute: ({ scroll, track }) =>
+export const PageEffects = Command.make(
+  'PageEffects',
+  { args: { scroll: Schema.Boolean, track: Schema.Boolean } },
+  ({ scroll, track }) =>
     Effect.gen(function* () {
-      yield* Render.afterCommit;
-      // Keep document side effects out of the deterministic view and server render.
-      const { updatePageMetadata } = yield* Effect.promise(() => import('./metadata'));
-      updatePageMetadata(location.pathname);
+      // Ref lookup waits for this update's DOM and head to commit.
+      yield* (yield* Renderer.Refs).lookup(mainRef);
       if (track) trackPageView();
       if (scroll) {
         const target = location.hash
@@ -136,13 +104,12 @@ export const PageEffects = Command.define('PageEffects', {
         else window.scrollTo({ top: 0, behavior: 'instant' });
         target?.focus({ preventScroll: true });
       }
-      return Message.CompletedPageEffects();
+      return Component.noop;
     }),
-});
+);
 
-const ReadTheme = Command.define('ReadTheme', {
-  messages: [Message.CompletedReadTheme],
-  execute: Effect.sync(() => {
+export const ReadTheme = Command.make('ReadTheme', {}, () =>
+  Effect.sync(() => {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem('theme');
@@ -158,11 +125,12 @@ const ReadTheme = Command.define('ReadTheme', {
           : 'light';
     return Message.CompletedReadTheme({ theme, followsSystemTheme });
   }),
-});
-export const ApplyTheme = Command.define('ApplyTheme', {
-  args: { theme: Theme, persist: Schema.Boolean },
-  messages: [Message.CompletedApplyTheme],
-  execute: ({ theme, persist }) =>
+);
+
+export const ApplyTheme = Command.make(
+  'ApplyTheme',
+  { args: { theme: Theme, persist: Schema.Boolean } },
+  ({ theme, persist }) =>
     Effect.sync(() => {
       document.documentElement.dataset.theme = theme;
       document
@@ -178,30 +146,40 @@ export const ApplyTheme = Command.define('ApplyTheme', {
           /* The document still changes. */
         }
       }
-      return Message.CompletedApplyTheme();
+      return Component.noop;
     }),
-});
+);
 
+const PagefindData = Schema.Struct({
+  url: Schema.String,
+  meta: Schema.Struct({ title: Schema.String }),
+  excerpt: Schema.String,
+});
 interface Pagefind {
   search(
     query: string,
     options: { filters: Record<string, string> },
   ): Promise<{
-    results: { data(): Promise<{ url: string; meta: { title: string }; excerpt: string }> }[];
+    results: { data(): Promise<typeof PagefindData.Type> }[];
   }>;
 }
-export const Search = Command.define('Search', {
-  args: { query: Schema.String, tag: Schema.String },
-  messages: [Message.CompletedSearch],
-  execute: ({ query, tag }) =>
+export const Search = Command.make(
+  'Search',
+  { args: { query: Schema.String, tag: Schema.String } },
+  ({ query, tag }) =>
     Effect.tryPromise(async () => {
       const path = '/pagefind/pagefind.js';
       const pagefind: Pagefind = await import(/* @vite-ignore */ path);
       const response = await pagefind.search(query, { filters: tag ? { tag } : {} });
       const results = await Promise.all(
         response.results.map(async (result) => {
-          const data = await result.data();
-          return { url: data.url, title: data.meta.title, excerpt: data.excerpt };
+          const data = Schema.decodeUnknownSync(PagefindData)(await result.data());
+          // Decode Pagefind's escaped text and highlights once, outside the view.
+          const excerpt = Array.from(
+            new DOMParser().parseFromString(data.excerpt, 'text/html').body.childNodes,
+            (node) => ({ text: node.textContent ?? '', highlighted: node.nodeName === 'MARK' }),
+          );
+          return { url: data.url, title: data.meta.title, excerpt };
         }),
       );
       return Message.CompletedSearch({
@@ -214,42 +192,37 @@ export const Search = Command.define('Search', {
     }).pipe(
       Effect.catch(() =>
         Effect.succeed(
-          Message.CompletedSearch({
-            query,
-            tag,
-            results: [],
-            total: 0,
-            succeeded: false,
-          }),
+          Message.CompletedSearch({ query, tag, results: [], total: 0, succeeded: false }),
         ),
       ),
     ),
+);
+
+export const init = (pathname: string): Model => ({
+  route: routeFromPath(pathname),
+  pathname,
+  scrollOnNavigation: false,
+  theme: 'light',
+  followsSystemTheme: true,
+  isReady: false,
+  isMenuOpen: false,
+  isSearchOpen: false,
+  searchStatus: 'idle',
+  searchQuery: '',
+  searchTag: '',
+  searchResults: [],
+  searchTotal: 0,
+  callouts: {},
+  chartYear: null,
+  isHeroVisible: true,
+  copiedCode: null,
 });
 
-export const init: Runtime.RoutingApplicationInit<Model, Message> = (url) => ({
-  model: {
-    route: routeFromPath(url.pathname),
-    pathname: url.pathname,
-    scrollOnNavigation: false,
-    theme: 'light',
-    followsSystemTheme: true,
-    isReady: false,
-    isMenuOpen: false,
-    searchDialog: Dialog.init({ id: 'site-search-dialog', focusSelector: '#site-search-input' }),
-    searchStatus: 'idle',
-    searchQuery: '',
-    searchTag: '',
-    searchResults: [],
-    searchTotal: 0,
-    callouts: {},
-    chartYear: null,
-    isHeroVisible: true,
-    copiedCode: null,
-  },
-  commands: [ReadTheme(), PageEffects({ scroll: false, track: false })],
-});
-
-function searchUpdate(model: Model, query: string, tag: string): Update.Return<Model, Message> {
+type UpdateResult = {
+  model: Model;
+  commands?: readonly Command.Command<Message | Component.Noop>[];
+};
+function searchUpdate(model: Model, query: string, tag: string): UpdateResult {
   const shouldSearch = import.meta.env.PROD && query.trim().length > 0;
   return {
     model: {
@@ -260,47 +233,33 @@ function searchUpdate(model: Model, query: string, tag: string): Update.Return<M
       searchResults: [],
       searchTotal: 0,
     },
-    commands: shouldSearch ? [Search({ query, tag })] : [],
+    commands: shouldSearch ? [Search.make({ query, tag })] : [],
   };
 }
 
-export const update = (model: Model, message: Message) =>
-  Message.match<Update.Return<Model, Message>>(message, {
-    ClickedLink: ({ request }) =>
-      UrlRequest.match<Update.Return<Model, Message>>(request, {
-        Internal: ({ url }) => ({
-          model: { ...model, scrollOnNavigation: true },
-          commands: [
-            isPagePath(url.pathname)
-              ? Navigate({ url: urlToString(url) })
-              : Load({ href: urlToString(url) }),
-          ],
-        }),
-        External: ({ href }) => ({ model, commands: [Load({ href })] }),
-      }),
-    ChangedUrl: ({ url }) =>
-      Update.combine(model, [
-        closeSearchDialog,
-        (current) => ({
-          model: {
-            ...current,
-            route: routeFromPath(url.pathname),
-            pathname: url.pathname,
-            isMenuOpen: false,
-            scrollOnNavigation: false,
-            callouts: url.pathname === model.pathname ? model.callouts : {},
-            chartYear: null,
-            isHeroVisible: url.pathname === model.pathname ? model.isHeroVisible : true,
-            copiedCode: null,
-          },
-          commands: [
-            PageEffects({
-              scroll: model.scrollOnNavigation,
-              track: url.pathname !== model.pathname,
-            }),
-          ],
-        }),
-      ]),
+export const update = (model: Model, message: Message): UpdateResult =>
+  Message.match(message, {
+    ClickedLink: ({ href }) => ({
+      model: { ...model, scrollOnNavigation: true },
+      commands: [Navigate.make({ href })],
+    }),
+    ChangedUrl: ({ pathname }) => ({
+      model: {
+        ...model,
+        route: routeFromPath(pathname),
+        pathname,
+        isSearchOpen: false,
+        isMenuOpen: false,
+        scrollOnNavigation: false,
+        callouts: pathname === model.pathname ? model.callouts : {},
+        chartYear: null,
+        isHeroVisible: pathname === model.pathname ? model.isHeroVisible : true,
+        copiedCode: null,
+      },
+      commands: [
+        PageEffects.make({ scroll: model.scrollOnNavigation, track: pathname !== model.pathname }),
+      ],
+    }),
     ClickedCallout: ({ id, expanded }) => ({
       model: { ...model, callouts: { ...model.callouts, [id]: expanded } },
     }),
@@ -308,37 +267,45 @@ export const update = (model: Model, message: Message) =>
     ChangedHeroVisibility: ({ visible }) => ({
       model: visible === model.isHeroVisible ? model : { ...model, isHeroVisible: visible },
     }),
-    ClickedCopyCode: ({ id, text }) => ({ model, commands: [CopyCode({ id, text })] }),
+    ClickedCopyCode: ({ id, text }) => ({ model, commands: [CopyCode.make({ id, text })] }),
     CompletedCopyCode: ({ id, succeeded }) => ({
       model: { ...model, copiedCode: { id, succeeded } },
     }),
     RequestedScrollTop: () => ({
       model: { ...model, scrollOnNavigation: true },
-      commands: [Navigate({ url: model.pathname })],
+      commands: [Navigate.make({ href: model.pathname })],
     }),
     ClickedMenu: () => ({ model: { ...model, isMenuOpen: !model.isMenuOpen } }),
     PressedEscape: () => ({ model: { ...model, isMenuOpen: false } }),
     CompletedReadTheme: ({ theme, followsSystemTheme }) => ({
       model: { ...model, theme, followsSystemTheme, isReady: true },
-      commands: [ApplyTheme({ theme, persist: false })],
+      commands: [ApplyTheme.make({ theme, persist: false })],
     }),
     ClickedTheme: () => {
-      const theme = model.theme === 'light' ? 'dark' : 'light';
+      const theme: typeof Theme.Type = model.theme === 'light' ? 'dark' : 'light';
       return {
         model: { ...model, theme, followsSystemTheme: false },
-        commands: [ApplyTheme({ theme, persist: true })],
+        commands: [ApplyTheme.make({ theme, persist: true })],
       };
     },
     ChangedSystemTheme: ({ theme }) =>
       model.followsSystemTheme
-        ? { model: { ...model, theme }, commands: [ApplyTheme({ theme, persist: false })] }
+        ? { model: { ...model, theme }, commands: [ApplyTheme.make({ theme, persist: false })] }
         : { model },
     RequestedSearch: () =>
-      model.searchDialog.isOpen ? { model, commands: [FocusSearch()] } : openSearchDialog(model),
-    GotSearchDialogMessage: ({ message: dialogMessage }) => foldSearchDialog(model, dialogMessage),
+      model.isSearchOpen
+        ? { model, commands: [FocusSearch.make()] }
+        : {
+            model: { ...model, isSearchOpen: true, isMenuOpen: false },
+            commands:
+              model.searchStatus === 'failed'
+                ? [Search.make({ query: model.searchQuery, tag: model.searchTag })]
+                : [],
+          },
+    RequestedCloseSearch: () => ({ model: { ...model, isSearchOpen: false } }),
     ChangedSearchQuery: ({ query }) => searchUpdate(model, query, model.searchTag),
     ChangedSearchTag: ({ tag }) => searchUpdate(model, model.searchQuery, tag),
-    CompletedSearch: ({ query, tag, succeeded, results, total }) =>
+    CompletedSearch: ({ query, tag, succeeded, results, total }): UpdateResult =>
       query === model.searchQuery && tag === model.searchTag
         ? {
             model: {
@@ -349,71 +316,75 @@ export const update = (model: Model, message: Message) =>
             },
           }
         : { model },
-    CompletedNavigate: () => ({ model }),
-    CompletedLoad: () => ({ model }),
-    CompletedPageEffects: () => ({ model }),
-    CompletedMountLogo: () => ({ model }),
-    CompletedApplyTheme: () => ({ model }),
-    CompletedFocusSearch: () => ({ model }),
   });
 
-export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
-  scroll: entry(
-    {},
-    {
-      modelToDependencies: () => ({}),
-      dependenciesToStream: () =>
-        Stream.fromEventListener(window, 'scroll').pipe(
-          Stream.map(
-            () => (document.getElementById('blog-hero')?.getBoundingClientRect().bottom ?? 1) > 0,
-          ),
-          Stream.map((visible) => Message.ChangedHeroVisibility({ visible })),
-        ),
-    },
+export const Site = Html.component({
+  name: 'Site',
+  props: Schema.Struct({ pathname: Schema.String }),
+  model: Model,
+  message: Message,
+});
+
+export const subscriptions = () => [
+  // Preserve existing URLs, including trailing slashes. Route.union normalizes
+  // them away; these scoped subscriptions leave assets and external links native.
+  Subscription.make('links', [], () =>
+    Stream.callback<Message>((queue) => {
+      const click = (event: MouseEvent) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (
+          !(anchor instanceof HTMLAnchorElement) ||
+          anchor.hasAttribute('target') ||
+          anchor.hasAttribute('download') ||
+          anchor.relList.contains('external')
+        )
+          return;
+        const url = new URL(anchor.href);
+        if (
+          url.origin !== location.origin ||
+          !/^https?:$/.test(url.protocol) ||
+          !isPagePath(url.pathname)
+        )
+          return;
+        // Cancellation must happen during dispatch, before the stream runs.
+        event.preventDefault();
+        Queue.offerUnsafe(queue, Message.ClickedLink({ href: url.href }));
+      };
+      return Effect.acquireRelease(
+        Effect.sync(() => document.addEventListener('click', click)),
+        () => Effect.sync(() => document.removeEventListener('click', click)),
+      );
+    }),
   ),
-  keyboard: entry(
-    {},
-    {
-      modelToDependencies: () => ({}),
-      dependenciesToStream: () =>
-        Stream.fromEventListener<KeyboardEvent>(window, 'keydown').pipe(
-          Stream.filter(
-            (event) =>
-              !event.defaultPrevented &&
-              (event.key === 'Escape' ||
-                (event.key === '/' &&
-                  !event.ctrlKey &&
-                  !event.metaKey &&
-                  !event.altKey &&
-                  !(
-                    event.target instanceof Element &&
-                    event.target.closest('input, textarea, select, [contenteditable]')
-                  ))),
-          ),
-          Stream.map((event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              return Message.PressedEscape();
-            }
-            event.preventDefault();
-            return Message.RequestedSearch();
-          }),
-        ),
-    },
+  Subscription.make('history', [], () =>
+    Stream.merge(
+      Stream.fromEventListener(window, 'popstate'),
+      Stream.fromEventListener(window, 'hashchange'),
+    ).pipe(Stream.map(() => Message.ChangedUrl({ pathname: location.pathname }))),
   ),
-  systemTheme: entry(
-    {},
-    {
-      modelToDependencies: () => ({}),
-      dependenciesToStream: () =>
-        Stream.fromEventListener<MediaQueryListEvent>(
-          matchMedia('(prefers-color-scheme: dark)'),
-          'change',
-        ).pipe(
-          Stream.map((event) =>
-            Message.ChangedSystemTheme({ theme: event.matches ? 'dark' : 'light' }),
-          ),
-        ),
-    },
+  Subscription.make('scroll', [], () =>
+    Stream.fromEventListener(window, 'scroll').pipe(
+      Stream.map(() =>
+        Message.ChangedHeroVisibility({
+          visible: (document.getElementById('blog-hero')?.getBoundingClientRect().bottom ?? 1) > 0,
+        }),
+      ),
+    ),
   ),
-}));
+  HtmlSubscription.keySequences([
+    { key: '/', message: Message.RequestedSearch(), whileModal: true },
+    { key: 'Escape', message: Message.PressedEscape(), whileTyping: true },
+  ]),
+  HtmlSubscription.onMediaQuery('(prefers-color-scheme: dark)', (dark) =>
+    Message.ChangedSystemTheme({ theme: dark ? 'dark' : 'light' }),
+  ),
+];

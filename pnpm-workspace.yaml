@@ -5,6 +5,7 @@ allowBuilds:
   sharp: true
   workerd: true
 minimumReleaseAgeExclude:
+  - effect@4.2.0
   - wrangler@4.143.0
   - '@cloudflare/codemods@0.2.1'
   - cf@1.0.0-beta.5

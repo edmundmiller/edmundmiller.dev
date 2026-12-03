@@ -4,4 +4,4 @@ services:
     health: /
     portal:
       title: edmundmiller.dev
-      description: Foldkit development server
+      description: Effect UI development server

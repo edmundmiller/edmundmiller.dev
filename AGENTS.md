@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Personal site built entirely with Foldkit, deployed as a
+Personal site built entirely with Effect UI (`effect@4.2.0` on npm), deployed as a
 Cloudflare Worker with static assets.
 
 Complete the requested local work through a reviewable result, including resolving failures caused
@@ -19,9 +19,9 @@ for that scope if instructions conflict.
   to the task.
 - Runtime and deployment behavior: inspect `src/worker.ts` together with `wrangler.toml`.
 - Application: `src/app/model.ts` owns Model, Messages, Commands, and Subscriptions;
-  `src/app/view.ts` and `pages.ts` own native Foldkit views. `src/entry.server.ts` prerenders them.
+  `src/app/view.ts` and `pages.ts` own native Effect UI views. `src/entry.server.ts` prerenders them.
   Add interactive state to Model, not DOM listeners or framework islands. Scoped canvas resources
-  use Mount. Navigation uses Foldkit routing; assets/feeds retain full document loads.
+  use Mount. Scoped navigation subscriptions preserve trailing slashes; assets/feeds retain full document loads.
 - Site metadata and navigation: `src/site.config.ts` is authoritative.
 - Content fields and post IDs: `src/content.config.ts` is authoritative.
 
@@ -31,9 +31,10 @@ checks over reading generated output or unrelated post history.
 ## Sources of truth and generated files
 
 - Tool versions and task entrypoints: `mise.toml`; underlying commands: `package.json`.
+- Effect UI APIs are unstable across minor releases. Read `node_modules/effect/AGENTS.md` and the installed guides under `node_modules/effect/ai-docs/src/90_ui/` before changing UI APIs; keep the exact npm pin and strict TypeScript options.
 - `dist/`, `.output/`, `src/generated/`, and `public/generated/` are ignored generated output.
   `scripts/compile-content.ts` validates Markdown and builds typed content data. `pnpm build`
-  prerenders Foldkit pages, generates feeds/OG/Markdown representations, and builds Pagefind.
+  prerenders Effect UI pages, generates feeds/OG/Markdown representations, and builds Pagefind.
 - First-party styling follows [`docs/stylex.md`](docs/stylex.md); the visual contract lives in
   `DESIGN.md`.
 - Skills: `.agents/skills/`, shared via symlinks with `.pi/skills/` and `.opencode/skills/`.
@@ -50,7 +51,7 @@ replace them with ad hoc equivalents.
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repository guidance or Markdown docs outside `src/content/post/` | `pnpm exec oxfmt --check <files>`; verify referenced paths and commands                                                                                       |
 | Post prose or frontmatter                                        | Follow `src/content/AGENTS.md`                                                                                                                                |
-| TypeScript or Foldkit behavior                                   | `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:content`, `pnpm test:app`; add `pnpm build` and `pnpm test:site` for output or application changes |
+| TypeScript or Effect UI behavior                                 | `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:content`, `pnpm test:app`; add `pnpm build` and `pnpm test:site` for output or application changes |
 | First-party styles                                               | Checks above plus `pnpm lint:stylex`; inspect representative changed states in a browser                                                                      |
 | Vale rules or fixtures                                           | `pnpm test:vale` and `pnpm lint:prose`                                                                                                                        |
 | Codex closeout hooks                                             | `pnpm test:hooks`                                                                                                                                             |

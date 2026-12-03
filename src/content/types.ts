@@ -1,11 +1,11 @@
-import type { TagName } from 'foldkit/html';
+import type { Html } from 'effect/ui/html';
 
 /** Build-time content data. No component imports or runtime Markdown compiler. */
 export type ContentNode =
   | { type: 'text'; value: string }
   | {
       type: 'element';
-      tag: Exclude<TagName, 'textarea'>;
+      tag: Exclude<keyof HTMLElementTagNameMap | Html.SvgTag, 'textarea'>;
       attributes: Record<string, string>;
       children: ContentNode[];
     }
@@ -25,14 +25,14 @@ export interface ContentPage {
   description: string;
   body: ContentNode[];
   headings: { depth: number; slug: string; text: string }[];
-  publishDate?: string;
-  updatedDate?: string;
+  publishDate?: string | undefined;
+  updatedDate?: string | undefined;
   draft: boolean;
   tags: string[];
-  ogImage?: string;
-  canonical?: string;
+  ogImage?: string | undefined;
+  canonical?: string | undefined;
   author: string[];
-  coverImage?: { src: string; alt: string; width: number; height: number };
-  robots?: string;
+  coverImage?: { src: string; alt: string; width: number; height: number } | undefined;
+  robots?: string | undefined;
   readingTime: string;
 }

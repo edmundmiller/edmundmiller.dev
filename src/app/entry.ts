@@ -1,23 +1,16 @@
-import { Runtime } from 'foldkit';
+import { Effect, Layer } from 'effect';
+import { HtmlHydrate } from 'effect/ui/html';
 import '../styles/global.css';
 import '../styles/prose.css';
 import '../styles/logo.css';
-import { Message, Model, init, subscriptions, update } from './model';
-import { view } from './view';
+import { App } from './view';
 import { installAnalytics } from './analytics';
 
-const application = Runtime.makeApplication({
-  Model,
-  init,
-  update,
-  view,
-  subscriptions,
-  container: document.getElementById('root'),
-  routing: {
-    onUrlRequest: (request) => Message.ClickedLink({ request }),
-    onUrlChange: (url) => Message.ChangedUrl({ url }),
-  },
-});
-
-Runtime.hydrate(application);
+const state = JSON.parse(document.getElementById('state')!.textContent!);
+HtmlHydrate.hydrate(
+  App,
+  { pathname: location.pathname },
+  document.getElementById('root')!,
+  state,
+).pipe(Layer.launch, Effect.runFork);
 installAnalytics();

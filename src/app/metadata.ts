@@ -28,31 +28,3 @@ export function metadataTags(pathname: string): Record<string, string | undefine
     'twitter:image': image,
   };
 }
-
-export function updatePageMetadata(pathname: string) {
-  for (const [key, value] of Object.entries(metadataTags(pathname))) {
-    const attribute = key.includes(':') ? 'property' : 'name';
-    const existing = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
-    if (value === undefined) {
-      existing?.remove();
-      continue;
-    }
-    const element = existing ?? document.createElement('meta');
-    element.setAttribute(attribute, key);
-    element.content = value;
-    if (!existing) document.head.append(element);
-  }
-}
-
-export const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (char) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[char]!,
-  );

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { foldkit } from '@foldkit/vite-plugin';
+import { plugin as effectUi } from 'effect/ui/html/HtmlServerVite';
 import stylex from '@stylexjs/unplugin';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
@@ -53,16 +53,10 @@ export default defineConfig(({ command }) => ({
       },
     },
     stylex.vite({ devMode: 'full', useCSSLayers: false }),
-    foldkit({
-      ssr: {
-        serverEntry: '/src/entry.server.ts',
-        clientEntry: '/src/app/entry.ts',
-        build: {
-          clientOutDir: 'dist',
-          serverOutDir: '.output/server',
-          prerender: { origin: 'https://edmundmiller.dev' },
-        },
-      },
+    effectUi({
+      entry: '/src/entry.server.ts',
+      serverOutDir: '.output/server',
+      origin: 'https://edmundmiller.dev',
     }),
   ],
   resolve: {

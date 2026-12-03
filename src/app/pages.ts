@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { View } from 'effect/ui';
+import type { Html } from 'effect/ui/html';
 import content from '../generated/content.json';
 import type { ContentNode, ContentPage } from '../content/types';
 import type { SiteMeta } from '../types';
@@ -33,7 +34,7 @@ import { cadenceView } from './widgets';
 import { calloutPaths, socialPaths } from './page-icons';
 import { styles as contentStyles } from './content.stylex';
 
-type Child = Html | string;
+type Child = View.Content<Message> | string;
 type Styles = (stylex.CompiledStyles | boolean | null | undefined)[];
 
 const { posts: allPosts, pages } = content as { posts: ContentPage[]; pages: ContentPage[] };
@@ -123,65 +124,61 @@ export function pageMetadata(route: Route): SiteMeta {
   }
 }
 
-export function footerView(h: HtmlBuilder<Message>): Html {
-  const c = (...s: Styles) => h.Class(stylex.props(...s).className ?? '');
-  return h.footer(
-    [c(footer.footer)],
-    [
-      h.img([c(footer.illustration), h.Src(fieldNotes), h.Alt(''), h.Attribute('loading', 'lazy')]),
-      h.div(
-        [c(footer.copyright)],
-        [
-          `© ${siteConfig.author} ${new Date().getFullYear()}.`,
-          h.span([c(footer.credit)], [' Foldkit · Cactus']),
-        ],
+export function footerView(h: Html.H<Message>): View.Content<Message> {
+  const c = (...s: Styles) => stylex.props(...s).className ?? '';
+  return h.footer.class(c(footer.footer)).children([
+    h.img
+      .class(c(footer.illustration))
+      .attr('src', fieldNotes)
+      .attr('alt', '')
+      .attr('loading', 'lazy'),
+    h.div
+      .class(c(footer.copyright))
+      .children([
+        `© ${siteConfig.author} ${new Date().getFullYear()}.`,
+        h.span.class(c(footer.credit)).children([' Effect UI · Cactus']),
+      ]),
+    h.nav
+      .class(c(footer.navigation))
+      .attr('aria-label', 'More on this site')
+      .children(
+        menuLinks.map((link) =>
+          h.a.class(c(footer.navigationLink)).attr('href', link.path).children([link.title]),
+        ),
       ),
-      h.nav(
-        [c(footer.navigation), h.AriaLabel('More on this site')],
-        menuLinks.map((link) => h.a([c(footer.navigationLink), h.Href(link.path)], [link.title])),
-      ),
-    ],
-  );
+  ]);
 }
 
-export function pageView(model: Model, h: HtmlBuilder<Message>): Html {
-  const c = (...s: Styles) => h.Class(stylex.props(...s).className ?? '');
-  const semantic = (name: string, ...s: Styles) =>
-    h.Class(`${name} ${stylex.props(...s).className ?? ''}`);
+export function pageView(model: Model, h: Html.H<Message>): View.Content<Message> {
+  const c = (...s: Styles) => stylex.props(...s).className ?? '';
+  const semantic = (name: string, ...s: Styles) => `${name} ${stylex.props(...s).className ?? ''}`;
   const lineIcon = (path: string, style: stylex.CompiledStyles) =>
-    h.svg(
-      [
-        c(style),
-        h.Attribute('viewBox', '0 0 24 24'),
-        h.Attribute('aria-hidden', 'true'),
-        h.Attribute('fill', 'none'),
-        h.Attribute('stroke', 'currentColor'),
-        h.Attribute('stroke-width', '1.5'),
-        h.Attribute('stroke-linecap', 'round'),
-        h.Attribute('stroke-linejoin', 'round'),
-      ],
-      [h.path([h.Attribute('d', path)])],
-    );
+    h.svg
+      .class(c(style))
+      .attr('viewBox', '0 0 24 24')
+      .attr('aria-hidden', 'true')
+      .attr('fill', 'none')
+      .attr('stroke', 'currentColor')
+      .attr('stroke-width', '1.5')
+      .attr('stroke-linecap', 'round')
+      .attr('stroke-linejoin', 'round')
+      .children([h.path.attr('d', path)]);
   const tagIcon = (style: stylex.CompiledStyles) =>
     lineIcon(
       'M7.859 6H5.025A2.025 2.025 0 0 0 3 8.025v2.834c0 .537 .213 1.052 .593 1.432l6.116 6.116a2.025 2.025 0 0 0 2.864 0l2.834-2.834a2.025 2.025 0 0 0 0-2.864L9.29 6.593A2.025 2.025 0 0 0 7.859 6M17.573 18.407l2.834-2.834a2.025 2.025 0 0 0 0-2.864L13.29 5.593M6 9h-.01',
       style,
     );
   const icon = (path: string, style: stylex.CompiledStyles) =>
-    h.svg(
-      [
-        c(style),
-        h.Attribute('viewBox', '0 0 24 24'),
-        h.Attribute('fill', 'currentColor'),
-        h.Attribute('aria-hidden', 'true'),
-      ],
-      [h.path([h.Attribute('d', path)])],
-    );
+    h.svg
+      .class(c(style))
+      .attr('viewBox', '0 0 24 24')
+      .attr('fill', 'currentColor')
+      .attr('aria-hidden', 'true')
+      .children([h.path.attr('d', path)]);
   const date = (value: string, long = false) =>
-    h.time(
-      [h.Attribute('datetime', value)],
-      [getFormattedDate(value, long ? { month: 'long' } : undefined)],
-    );
+    h.time
+      .attr('datetime', value)
+      .children([getFormattedDate(value, long ? { month: 'long' } : undefined)]);
   const codeText = (body: readonly ContentNode[]): string =>
     body
       .map((node) =>
@@ -203,360 +200,278 @@ export function pageView(model: Model, h: HtmlBuilder<Message>): Html {
             ? node.children.find((child) => child.type === 'element' && child.tag === 'pre')
             : undefined;
         const id = `${model.pathname}:${nodePath}`;
-        return h.keyed(node.tag)(
-          index,
-          Object.entries(node.attributes).map(([name, value]) => h.Attribute(name, value)),
-          [
+        return h
+          .el(node.tag)
+          .key(String(index))
+          .attrs(node.attributes)
+          .children([
             ...nodes(node.children, nodePath),
             ...(pre
               ? [
-                  h.button(
-                    [
-                      c(contentStyles.copy),
-                      h.Type('button'),
-                      h.AriaLabel('Copy code'),
-                      h.Disabled(!model.isReady),
-                      h.OnClick(Message.ClickedCopyCode({ id, text: codeText([pre]) })),
-                    ],
-                    [
+                  h.button
+                    .class(c(contentStyles.copy))
+                    .attr('type', 'button')
+                    .attr('aria-label', 'Copy code')
+                    .disabled(!model.isReady)
+                    .on('click', Message.ClickedCopyCode({ id, text: codeText([pre]) }))
+                    .children([
                       model.copiedCode?.id === id
                         ? model.copiedCode.succeeded
                           ? 'Copied'
                           : 'Copy failed'
                         : 'Copy code',
-                    ],
-                  ),
+                    ]),
                 ]
               : []),
-          ],
-        );
+          ]);
       }
       const expanded =
         !model.isReady || !node.collapsible || (model.callouts[node.id] ?? !node.collapsed);
       const title = node.title || node.kind.charAt(0).toUpperCase() + node.kind.slice(1);
-      return h.div(
-        [
-          c(callout.container, callout[`${node.kind}Container`]),
-          h.DataAttribute('type', node.kind),
-        ],
-        [
-          h.div(
-            [c(callout.header)],
-            [
-              h.div(
-                [c(callout.icon, callout[`${node.kind}Icon`])],
-                [icon(calloutPaths[node.kind], callout.iconGraphic)],
-              ),
-              h.div(
-                [c(callout.body)],
-                [
-                  node.collapsible
-                    ? h.button(
-                        [
-                          c(callout.toggle, callout[`${node.kind}Title`]),
-                          h.Type('button'),
-                          h.Attribute('aria-expanded', String(expanded)),
-                          h.Attribute('aria-controls', node.id),
-                          h.Disabled(!model.isReady),
-                          h.OnClick(Message.ClickedCallout({ id: node.id, expanded: !expanded })),
-                        ],
-                        [
-                          title,
-                          h.svg(
-                            [
-                              c(callout.chevron),
-                              h.DataAttribute('expanded', String(expanded)),
-                              h.Attribute('viewBox', '0 0 24 24'),
-                              h.Attribute('aria-hidden', 'true'),
-                            ],
-                            [
-                              h.path([
-                                h.Attribute('d', 'm6 9 6 6 6-6'),
-                                h.Attribute('fill', 'none'),
-                                h.Attribute('stroke', 'currentColor'),
-                              ]),
-                            ],
-                          ),
-                        ],
-                      )
-                    : h.div([c(callout.staticTitle, callout[`${node.kind}Title`])], [title]),
-                  h.div(
-                    [
-                      h.Id(node.id),
-                      c(callout.content, node.collapsible && callout.contentCollapsible),
-                      h.DataAttribute('expanded', String(expanded)),
-                    ],
-                    [h.div([h.Class('prose')], nodes(node.children, nodePath))],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      );
+      return h.div
+        .class(c(callout.container, callout[`${node.kind}Container`]))
+        .attr('data-type', node.kind)
+        .children([
+          h.div.class(c(callout.header)).children([
+            h.div
+              .class(c(callout.icon, callout[`${node.kind}Icon`]))
+              .children([icon(calloutPaths[node.kind], callout.iconGraphic)]),
+            h.div.class(c(callout.body)).children([
+              node.collapsible
+                ? h.button
+                    .class(c(callout.toggle, callout[`${node.kind}Title`]))
+                    .attr('type', 'button')
+                    .attr('aria-expanded', expanded ? 'true' : 'false')
+                    .attr('aria-controls', node.id)
+                    .disabled(!model.isReady)
+                    .on('click', Message.ClickedCallout({ id: node.id, expanded: !expanded }))
+                    .children([
+                      title,
+                      h.svg
+                        .class(c(callout.chevron))
+                        .attr('data-expanded', String(expanded))
+                        .attr('viewBox', '0 0 24 24')
+                        .attr('aria-hidden', 'true')
+                        .children([
+                          h.path
+                            .attr('d', 'm6 9 6 6 6-6')
+                            .attr('fill', 'none')
+                            .attr('stroke', 'currentColor'),
+                        ]),
+                    ])
+                : h.div
+                    .class(c(callout.staticTitle, callout[`${node.kind}Title`]))
+                    .children([title]),
+              h.div
+                .id(node.id)
+                .class(c(callout.content, node.collapsible && callout.contentCollapsible))
+                .attr('data-expanded', String(expanded))
+                .children([h.div.class('prose').children(nodes(node.children, nodePath))]),
+            ]),
+          ]),
+        ]);
     });
   const postPreview = (post: ContentPage, heading = true) => [
-    h.time(
-      [
-        semantic('dt-published', preview.date),
-        h.Attribute('datetime', post.updatedDate ?? post.publishDate ?? ''),
-      ],
-      [getFormattedDate(post.updatedDate ?? post.publishDate ?? '')],
-    ),
-    h.keyed(heading ? 'h2' : 'div')(
-      post.id,
-      [],
-      [
-        ...(post.draft ? [h.span([c(preview.draft)], ['(Draft) '])] : []),
-        h.a([semantic('p-name', preview.titleLink), h.Href(`/posts/${post.id}/`)], [post.title]),
-      ],
-    ),
-    h.q([semantic('p-summary', preview.description)], [post.description]),
+    h.time
+      .class(semantic('dt-published', preview.date))
+      .attr('datetime', post.updatedDate ?? post.publishDate ?? '')
+      .children([getFormattedDate(post.updatedDate ?? post.publishDate ?? '')]),
+    h
+      .el(heading ? 'h2' : 'div')
+      .key(String(post.id))
+      .children([
+        ...(post.draft ? [h.span.class(c(preview.draft)).children(['(Draft) '])] : []),
+        h.a
+          .class(semantic('p-name', preview.titleLink))
+          .attr('href', `/posts/${post.id}/`)
+          .children([post.title]),
+      ]),
+    h.q.class(semantic('p-summary', preview.description)).children([post.description]),
   ];
   const pagination = (base: string, page: number, count: number, isTag: boolean) =>
-    h.nav(
-      [c(paginator.navigation), h.AriaLabel('Pagination')],
-      [
+    h.nav
+      .class(c(paginator.navigation))
+      .attr('aria-label', 'Pagination')
+      .children([
         ...(page > 1
           ? [
-              h.a(
-                [c(paginator.previousLink), h.Href(paginationPath(base, page - 1))],
-                [`← Previous ${isTag ? 'Tags' : 'Posts'}`],
-              ),
+              h.a
+                .class(c(paginator.previousLink))
+                .attr('href', paginationPath(base, page - 1))
+                .children([`← Previous ${isTag ? 'Tags' : 'Posts'}`]),
             ]
           : []),
         ...(page * 10 < count
           ? [
-              h.a(
-                [c(paginator.nextLink), h.Href(paginationPath(base, page + 1))],
-                [`Next ${isTag ? 'Tags' : 'Posts'} →`],
-              ),
+              h.a
+                .class(c(paginator.nextLink))
+                .attr('href', paginationPath(base, page + 1))
+                .children([`Next ${isTag ? 'Tags' : 'Posts'} →`]),
             ]
           : []),
-      ],
-    );
-  const tocItem = (item: TocItem): Html =>
-    h.li(
-      [c(item.depth > 2 && tocHeading.childItem)],
-      [
-        h.a(
-          [
-            c(
-              tocHeading.anchor,
-              item.depth > 2 ? tocHeading.childAnchor : tocHeading.sectionAnchor,
-            ),
-            h.Href(`#${item.slug}`),
-            h.AriaLabel(`Scroll to section: ${item.text}`),
-          ],
-          [h.span([c(tocHeading.marker)], ['#']), item.text],
-        ),
-        ...(item.children.length ? [h.ul([], item.children.map(tocItem))] : []),
-      ],
-    );
-  const article = (page: ContentPage, isPost: boolean): Html => {
+      ]);
+  const tocItem = (item: TocItem): View.Content<Message> =>
+    h.li.class(c(item.depth > 2 && tocHeading.childItem)).children([
+      h.a
+        .class(
+          c(tocHeading.anchor, item.depth > 2 ? tocHeading.childAnchor : tocHeading.sectionAnchor),
+        )
+        .attr('href', `#${item.slug}`)
+        .attr('aria-label', `Scroll to section: ${item.text}`)
+        .children([h.span.class(c(tocHeading.marker)).children(['#']), item.text]),
+      ...(item.children.length ? [h.ul.children(item.children.map(tocItem))] : []),
+    ]);
+  const article = (page: ContentPage, isPost: boolean): View.Content<Message> => {
     const headings = isPost ? generateToc(page.headings) : [];
-    return h.div(
-      [],
-      [
-        h.div(
-          [c(blog.shell)],
-          [
-            ...(headings.length
-              ? [
-                  h.aside(
-                    [c(toc.navigation)],
-                    [
-                      h.h2([c(toc.heading)], ['Table of Contents']),
-                      h.ul([c(toc.sectionList)], headings.map(tocItem)),
-                    ],
-                  ),
-                ]
-              : []),
-            h.article(
-              [semantic('h-entry', blog.article), h.DataAttribute('pagefind-body', '')],
-              [
-                h.div(
-                  [h.Id('blog-hero')],
-                  [
-                    ...(page.coverImage
-                      ? [
-                          h.div(
-                            [c(hero.cover)],
-                            [
-                              h.img([
-                                c(hero.coverImage),
-                                h.Src(page.coverImage.src),
-                                h.Alt(page.coverImage.alt),
-                                h.Attribute('width', String(page.coverImage.width)),
-                                h.Attribute('height', String(page.coverImage.height)),
-                              ]),
-                            ],
-                          ),
-                        ]
-                      : []),
-                    h.h1([semantic('p-name', hero.title)], [page.title]),
-                    h.div(
-                      [c(hero.metaRow)],
-                      [
-                        h.p(
-                          [c(hero.published)],
-                          [
-                            ...(page.publishDate ? [date(page.publishDate, true)] : []),
-                            ...(isPost ? [` / ${page.readingTime}`] : []),
-                          ],
-                        ),
-                        ...(page.updatedDate
-                          ? [
-                              h.span(
-                                [c(hero.updated)],
-                                ['Last Updated: ', date(page.updatedDate, true)],
-                              ),
-                            ]
-                          : []),
-                      ],
-                    ),
-                    ...(page.author.length
-                      ? [
-                          h.div(
-                            [c(hero.authors)],
-                            [
-                              lineIcon(
-                                'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0',
-                                hero.authorIcon,
-                              ),
-                              h.span(
-                                [c(hero.authorLabel)],
-                                [page.author.length === 1 ? 'Author:' : 'Authors:'],
-                              ),
-                              h.div(
-                                [c(hero.authorList)],
-                                page.author.map((username, i) => {
-                                  const author = createAuthorInfo(username);
-                                  return h.div(
-                                    [c(hero.authorItem)],
-                                    [
-                                      h.div(
-                                        [c(authorStyle.author)],
-                                        [
-                                          h.a(
-                                            [
-                                              c(authorStyle.profileLink, authorStyle.textSmall),
-                                              h.Href(author.githubUrl),
-                                              h.Attribute('target', '_blank'),
-                                              h.Attribute('rel', 'noopener noreferrer'),
-                                            ],
-                                            [`@${username}`],
-                                          ),
-                                          ...(author.displayName !== username
-                                            ? [
-                                                h.span(
-                                                  [
-                                                    c(
-                                                      authorStyle.displayName,
-                                                      authorStyle.textSmall,
-                                                    ),
-                                                  ],
-                                                  [`(${author.displayName})`],
-                                                ),
-                                              ]
-                                            : []),
-                                        ],
-                                      ),
-                                      ...(i < page.author.length - 1
-                                        ? [
-                                            h.span(
-                                              [c(hero.conjunction)],
-                                              [
-                                                page.author.length === 2
-                                                  ? 'and'
-                                                  : i === page.author.length - 2
-                                                    ? ', and'
-                                                    : ',',
-                                              ],
-                                            ),
-                                          ]
-                                        : []),
-                                    ],
-                                  );
-                                }),
-                              ),
-                            ],
-                          ),
-                        ]
-                      : []),
-                    ...(page.canonical
-                      ? [
-                          h.div(
-                            [c(hero.canonical)],
-                            [
-                              lineIcon(
-                                'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
-                                hero.authorIcon,
-                              ),
-                              h.span(
-                                [c(hero.canonicalText)],
-                                [
-                                  'Originally published at: ',
-                                  h.a(
-                                    [
-                                      c(hero.cactusLink),
-                                      h.Href(page.canonical),
-                                      h.Attribute('target', '_blank'),
-                                      h.Attribute('rel', 'noopener noreferrer'),
-                                    ],
-                                    [new URL(page.canonical).hostname],
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ]
-                      : []),
-                    ...(page.tags.length
-                      ? [
-                          h.div(
-                            [c(hero.tags)],
-                            [
-                              tagIcon(hero.tagIcon),
-                              ...page.tags.flatMap((tag, i) => [
-                                h.a(
-                                  [
-                                    semantic('p-category', hero.tagLink),
-                                    h.Href(`/tags/${tag}/`),
-                                    h.DataAttribute('pagefind-filter', 'tag'),
-                                  ],
-                                  [tag],
-                                ),
-                                ...(i < page.tags.length - 1 ? [', '] : []),
-                              ]),
-                            ],
-                          ),
-                        ]
-                      : []),
-                  ],
-                ),
-                h.div(
-                  [h.Class(`prose ${stylex.props(blog.prose).className ?? ''}`)],
-                  [h.div([h.Class('e-content')], nodes(page.body))],
-                ),
-              ],
-            ),
-          ],
-        ),
-        h.button(
-          [
-            c(blog.backToTop),
-            h.Id('to-top-btn'),
-            h.DataAttribute('show', String(!model.isHeroVisible)),
-            h.AriaLabel('Back to Top'),
-            h.Type('button'),
-            h.Disabled(!model.isReady),
-            h.OnClick(Message.RequestedScrollTop()),
-          ],
-          [icon('m4.5 15.75 7.5-7.5 7.5 7.5-1.5 1.5-6-6-6 6z', blog.backToTopIcon)],
-        ),
-      ],
-    );
+    return h.div.children([
+      h.div.class(c(blog.shell)).children([
+        ...(headings.length
+          ? [
+              h.aside
+                .class(c(toc.navigation))
+                .children([
+                  h.h2.class(c(toc.heading)).children(['Table of Contents']),
+                  h.ul.class(c(toc.sectionList)).children(headings.map(tocItem)),
+                ]),
+            ]
+          : []),
+        h.article
+          .class(semantic('h-entry', blog.article))
+          .attr('data-pagefind-body', '')
+          .children([
+            h.div.id('blog-hero').children([
+              ...(page.coverImage
+                ? [
+                    h.div
+                      .class(c(hero.cover))
+                      .children([
+                        h.img
+                          .class(c(hero.coverImage))
+                          .attr('src', page.coverImage.src)
+                          .attr('alt', page.coverImage.alt)
+                          .attr('width', String(page.coverImage.width))
+                          .attr('height', String(page.coverImage.height)),
+                      ]),
+                  ]
+                : []),
+              h.h1.class(semantic('p-name', hero.title)).children([page.title]),
+              h.div
+                .class(c(hero.metaRow))
+                .children([
+                  h.p
+                    .class(c(hero.published))
+                    .children([
+                      ...(page.publishDate ? [date(page.publishDate, true)] : []),
+                      ...(isPost ? [` / ${page.readingTime}`] : []),
+                    ]),
+                  ...(page.updatedDate
+                    ? [
+                        h.span
+                          .class(c(hero.updated))
+                          .children(['Last Updated: ', date(page.updatedDate, true)]),
+                      ]
+                    : []),
+                ]),
+              ...(page.author.length
+                ? [
+                    h.div.class(c(hero.authors)).children([
+                      lineIcon(
+                        'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0',
+                        hero.authorIcon,
+                      ),
+                      h.span
+                        .class(c(hero.authorLabel))
+                        .children([page.author.length === 1 ? 'Author:' : 'Authors:']),
+                      h.div.class(c(hero.authorList)).children(
+                        page.author.map((username, i) => {
+                          const author = createAuthorInfo(username);
+                          return h.div.class(c(hero.authorItem)).children([
+                            h.div.class(c(authorStyle.author)).children([
+                              h.a
+                                .class(c(authorStyle.profileLink, authorStyle.textSmall))
+                                .attr('href', author.githubUrl)
+                                .attr('target', '_blank')
+                                .attr('rel', 'noopener noreferrer')
+                                .children([`@${username}`]),
+                              ...(author.displayName !== username
+                                ? [
+                                    h.span
+                                      .class(c(authorStyle.displayName, authorStyle.textSmall))
+                                      .children([`(${author.displayName})`]),
+                                  ]
+                                : []),
+                            ]),
+                            ...(i < page.author.length - 1
+                              ? [
+                                  h.span
+                                    .class(c(hero.conjunction))
+                                    .children([
+                                      page.author.length === 2
+                                        ? 'and'
+                                        : i === page.author.length - 2
+                                          ? ', and'
+                                          : ',',
+                                    ]),
+                                ]
+                              : []),
+                          ]);
+                        }),
+                      ),
+                    ]),
+                  ]
+                : []),
+              ...(page.canonical
+                ? [
+                    h.div.class(c(hero.canonical)).children([
+                      lineIcon(
+                        'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+                        hero.authorIcon,
+                      ),
+                      h.span.class(c(hero.canonicalText)).children([
+                        'Originally published at: ',
+                        h.a
+                          .class(c(hero.cactusLink))
+                          .attr('href', page.canonical)
+                          .attr('target', '_blank')
+                          .attr('rel', 'noopener noreferrer')
+                          .children([new URL(page.canonical).hostname]),
+                      ]),
+                    ]),
+                  ]
+                : []),
+              ...(page.tags.length
+                ? [
+                    h.div
+                      .class(c(hero.tags))
+                      .children([
+                        tagIcon(hero.tagIcon),
+                        ...page.tags.flatMap((tag, i) => [
+                          h.a
+                            .class(semantic('p-category', hero.tagLink))
+                            .attr('href', `/tags/${tag}/`)
+                            .attr('data-pagefind-filter', 'tag')
+                            .children([tag]),
+                          ...(i < page.tags.length - 1 ? [', '] : []),
+                        ]),
+                      ]),
+                  ]
+                : []),
+            ]),
+            h.div
+              .class(`prose ${stylex.props(blog.prose).className ?? ''}`)
+              .children([h.div.class('e-content').children(nodes(page.body))]),
+          ]),
+      ]),
+      h.button
+        .class(c(blog.backToTop))
+        .id('to-top-btn')
+        .attr('data-show', String(!model.isHeroVisible))
+        .attr('aria-label', 'Back to Top')
+        .attr('type', 'button')
+        .disabled(!model.isReady)
+        .on('click', Message.RequestedScrollTop())
+        .children([icon('m4.5 15.75 7.5-7.5 7.5 7.5-1.5 1.5-6-6-6 6z', blog.backToTopIcon)]),
+    ]);
   };
   const route = model.route;
   switch (route._tag) {
@@ -566,118 +481,102 @@ export function pageView(model: Model, h: HtmlBuilder<Message>): Html {
         const year = String(new Date(post.publishDate ?? '').getFullYear());
         years.set(year, (years.get(year) ?? 0) + 1);
       });
-      return h.div(
-        [],
-        [
-          h.section(
-            [],
-            [
-              h.h1(
-                [c(home.introductionTitle)],
-                ['Bioinformatics engineer working on Nextflow & nf-core'],
-              ),
-              h.p(
-                [c(home.introductionParagraph)],
-                [
-                  "Hello — I'm ",
-                  h.a(
-                    [
-                      h.Href('https://edmundmiller.dev/'),
-                      h.Class('h-card'),
-                      h.Attribute('rel', 'me'),
-                    ],
-                    ['Edmund Miller'],
-                  ),
-                  ", a Bioinformatics Engineer at Seqera and nf-core core team member. I earned a PhD in Molecular and Cell Biology (functional genomics) at UT Dallas. I got into bioinformatics after realizing I didn't have golden hands at the bench during undergrad.",
-                ],
-              ),
-              h.p(
-                [c(home.introductionParagraph)],
-                [
-                  'That taste of programming got me dabbling in writing smart contracts and web apps. Through my research experience I acquired a taste for processing data with reproducible, high-throughput workflows.',
-                ],
-              ),
-              h.p(
-                [c(home.introductionClosing)],
-                [
-                  'I saw the light in March 2020 when I found ',
-                  h.a([h.Href('https://nf-co.re/')], ['nf-core']),
-                  ' and tossed aside the reptilian workflow manager for ',
-                  h.a([h.Href('https://www.nextflow.io/')], ['Nextflow']),
-                  ". I love a good crossover episode of technologies and I'm always trying to push the envelope.",
-                ],
-              ),
-              socialView(h),
-            ],
+      return h.div.children([
+        h.section.children([
+          h.h1
+            .class(c(home.introductionTitle))
+            .children(['Bioinformatics engineer working on Nextflow & nf-core']),
+          h.p
+            .class(c(home.introductionParagraph))
+            .children([
+              "Hello — I'm ",
+              h.a
+                .attr('href', 'https://edmundmiller.dev/')
+                .class('h-card')
+                .attr('rel', 'me')
+                .children(['Edmund Miller']),
+              ", a Bioinformatics Engineer at Seqera and nf-core core team member. I earned a PhD in Molecular and Cell Biology (functional genomics) at UT Dallas. I got into bioinformatics after realizing I didn't have golden hands at the bench during undergrad.",
+            ]),
+          h.p
+            .class(c(home.introductionParagraph))
+            .children([
+              'That taste of programming got me dabbling in writing smart contracts and web apps. Through my research experience I acquired a taste for processing data with reproducible, high-throughput workflows.',
+            ]),
+          h.p
+            .class(c(home.introductionClosing))
+            .children([
+              'I saw the light in March 2020 when I found ',
+              h.a.attr('href', 'https://nf-co.re/').children(['nf-core']),
+              ' and tossed aside the reptilian workflow manager for ',
+              h.a.attr('href', 'https://www.nextflow.io/').children(['Nextflow']),
+              ". I love a good crossover episode of technologies and I'm always trying to push the envelope.",
+            ]),
+          socialView(h),
+        ]),
+        h.img
+          .class(c(home.illustration))
+          .attr('src', landscape)
+          .attr(
+            'alt',
+            'Colorful genomic reads and coverage peaks becoming Texas hills and a limestone creek.',
           ),
-          h.img([
-            c(home.illustration),
-            h.Src(landscape),
-            h.Alt(
-              'Colorful genomic reads and coverage peaks becoming Texas hills and a limestone creek.',
+        h.section
+          .class(c(home.startHere))
+          .attr('aria-labelledby', 'start-here')
+          .children([
+            h.h2.class(c(home.sectionTitle)).id('start-here').children(['Start here']),
+            h.p
+              .class(c(home.startHereDescription))
+              .children([
+                "If you're here for bioinformatics tooling, reproducible workflows, or Emacs-shaped developer ergonomics, these are the best next steps.",
+              ]),
+            h.div.class(c(home.startHereLinks)).children(
+              (
+                [
+                  ['posts', 'Read the technical posts'],
+                  ['speaking', 'See conference talks'],
+                  ['about', "Learn what I'm working on"],
+                ] as const
+              ).map(([id, text]) =>
+                h.a
+                  .class(c(home.cactusLink))
+                  .attr('href', `/${id}/`)
+                  .attr('data-goatcounter-event', `home-start-${id}`)
+                  .children([text]),
+              ),
             ),
           ]),
-          h.section(
-            [c(home.startHere), h.Attribute('aria-labelledby', 'start-here')],
-            [
-              h.h2([c(home.sectionTitle), h.Id('start-here')], ['Start here']),
-              h.p(
-                [c(home.startHereDescription)],
-                [
-                  "If you're here for bioinformatics tooling, reproducible workflows, or Emacs-shaped developer ergonomics, these are the best next steps.",
-                ],
+        h.section
+          .class(c(home.posts))
+          .attr('aria-label', 'Blog post list')
+          .children([
+            h.h2.class(c(home.sectionTitle)).children(['Posts']),
+            h.figure.class(c(home.cadence)).children([
+              h.figcaption
+                .class(c(home.cadenceCaption))
+                .children(['Writing cadence · posts per year']),
+              cadenceView(
+                [...years]
+                  .map(([year, count]) => ({ year, posts: count }))
+                  .sort((a, b) => a.year.localeCompare(b.year)),
+                model.chartYear,
+                h,
               ),
-              h.div(
-                [c(home.startHereLinks)],
-                (
-                  [
-                    ['posts', 'Read the technical posts'],
-                    ['speaking', 'See conference talks'],
-                    ['about', "Learn what I'm working on"],
-                  ] as const
-                ).map(([id, text]) =>
-                  h.a(
-                    [
-                      c(home.cactusLink),
-                      h.Href(`/${id}/`),
-                      h.DataAttribute('goatcounter-event', `home-start-${id}`),
-                    ],
-                    [text],
-                  ),
-                ),
+            ]),
+            h.ul
+              .class(c(home.postList))
+              .children(
+                posts
+                  .slice(0, 10)
+                  .map((post) => h.li.class(c(home.post)).children(postPreview(post, false))),
               ),
-            ],
-          ),
-          h.section(
-            [c(home.posts), h.AriaLabel('Blog post list')],
-            [
-              h.h2([c(home.sectionTitle)], ['Posts']),
-              h.figure(
-                [c(home.cadence)],
-                [
-                  h.figcaption([c(home.cadenceCaption)], ['Writing cadence · posts per year']),
-                  cadenceView(
-                    [...years]
-                      .map(([year, count]) => ({ year, posts: count }))
-                      .sort((a, b) => a.year.localeCompare(b.year)),
-                    model.chartYear,
-                    h,
-                  ),
-                ],
-              ),
-              h.ul(
-                [c(home.postList)],
-                posts.slice(0, 10).map((post) => h.li([c(home.post)], postPreview(post, false))),
-              ),
-              h.a(
-                [c(home.cactusLink, home.allPostsLink), h.Href('/posts/')],
-                ['View all posts ', h.span([h.Attribute('aria-hidden', 'true')], ['→'])],
-              ),
-            ],
-          ),
-          h.section([c(home.openringSpacing)], []),
-        ],
-      );
+            h.a
+              .class(c(home.cactusLink, home.allPostsLink))
+              .attr('href', '/posts/')
+              .children(['View all posts ', h.span.attr('aria-hidden', 'true').children(['→'])]),
+          ]),
+        h.section.class(c(home.openringSpacing)).children([]),
+      ]);
     }
     case 'Posts':
     case 'Tag': {
@@ -691,101 +590,88 @@ export function pageView(model: Model, h: HtmlBuilder<Message>): Html {
         (isTag && !tags.includes(route.tag))
       )
         break;
-      const list = h.section(
-        [h.AriaLabel('Blog post list'), h.Class('h-feed')],
-        [
-          h.ul(
-            [c(isTag ? tagPage.postList : listing.postList)],
-            data
-              .slice((route.page - 1) * 10, route.page * 10)
-              .map((post) => h.li([c(isTag ? tagPage.post : listing.post)], postPreview(post))),
-          ),
+      const list = h.section
+        .attr('aria-label', 'Blog post list')
+        .class('h-feed')
+        .children([
+          h.ul
+            .class(c(isTag ? tagPage.postList : listing.postList))
+            .children(
+              data
+                .slice((route.page - 1) * 10, route.page * 10)
+                .map((post) =>
+                  h.li.class(c(isTag ? tagPage.post : listing.post)).children(postPreview(post)),
+                ),
+            ),
           pagination(base, route.page, data.length, isTag),
-        ],
-      );
-      return h.div(
-        [],
-        [
-          h.h1(
-            [c(isTag ? tagPage.pageTitle : listing.pageTitle)],
+        ]);
+      return h.div.children([
+        h.h1
+          .class(c(isTag ? tagPage.pageTitle : listing.pageTitle))
+          .children(
             isTag
               ? [
-                  h.a([c(tagPage.tagsLink), h.Href('/tags/')], ['Tags']),
-                  h.span([c(tagPage.separator)], ['→']),
-                  h.span([c(tagPage.tagName)], [`#${route.tag}`]),
+                  h.a.class(c(tagPage.tagsLink)).attr('href', '/tags/').children(['Tags']),
+                  h.span.class(c(tagPage.separator)).children(['→']),
+                  h.span.class(c(tagPage.tagName)).children([`#${route.tag}`]),
                 ]
               : ['Posts'],
           ),
-          isTag
-            ? list
-            : h.div(
-                [c(listing.pageGrid)],
-                [
-                  list,
-                  h.aside(
-                    [],
-                    [
-                      h.h2([c(listing.sidebarHeading)], [tagIcon(listing.tagIcon), 'Tags']),
-                      h.ul(
-                        [c(listing.tagList)],
-                        tags.map((tag) =>
-                          h.li(
-                            [],
-                            [
-                              h.a(
-                                [
-                                  c(listing.tagLink),
-                                  h.Href(`/tags/${tag}/`),
-                                  h.AriaLabel(`View all posts with the tag: ${tag}`),
-                                ],
-                                [tag],
-                              ),
-                            ],
-                          ),
-                        ),
+        isTag
+          ? list
+          : h.div
+              .class(c(listing.pageGrid))
+              .children([
+                list,
+                h.aside.children([
+                  h.h2
+                    .class(c(listing.sidebarHeading))
+                    .children([tagIcon(listing.tagIcon), 'Tags']),
+                  h.ul
+                    .class(c(listing.tagList))
+                    .children(
+                      tags.map((tag) =>
+                        h.li.children([
+                          h.a
+                            .class(c(listing.tagLink))
+                            .attr('href', `/tags/${tag}/`)
+                            .attr('aria-label', `View all posts with the tag: ${tag}`)
+                            .children([tag]),
+                        ]),
                       ),
-                      h.span(
-                        [c(listing.allTags)],
-                        [h.a([c(listing.allTagsLink), h.Href('/tags/')], ['View all →'])],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-        ],
-      );
+                    ),
+                  h.span
+                    .class(c(listing.allTags))
+                    .children([
+                      h.a
+                        .class(c(listing.allTagsLink))
+                        .attr('href', '/tags/')
+                        .children(['View all →']),
+                    ]),
+                ]),
+              ]),
+      ]);
     }
     case 'Tags':
-      return h.div(
-        [],
-        [
-          h.h1([c(tagsStyle.pageTitle)], ['Tags']),
-          h.ul(
-            [c(tagsStyle.tagList)],
-            [...tags]
-              .sort((a, b) => tagged(b).length - tagged(a).length)
-              .map((tag) =>
-                h.li(
-                  [c(tagsStyle.tag)],
-                  [
-                    h.a(
-                      [
-                        c(tagsStyle.tagLink),
-                        h.Href(`/tags/${tag}/`),
-                        h.Attribute('title', `View posts with the tag: ${tag}`),
-                      ],
-                      [`#${tag}`],
-                    ),
-                    h.span(
-                      [c(tagsStyle.count)],
-                      [`- ${tagged(tag).length} Post${tagged(tag).length > 1 ? 's' : ''}`],
-                    ),
-                  ],
-                ),
-              ),
-          ),
-        ],
-      );
+      return h.div.children([
+        h.h1.class(c(tagsStyle.pageTitle)).children(['Tags']),
+        h.ul.class(c(tagsStyle.tagList)).children(
+          [...tags]
+            .sort((a, b) => tagged(b).length - tagged(a).length)
+            .map((tag) =>
+              h.li.class(c(tagsStyle.tag)).children([
+                h.a
+                  .class(c(tagsStyle.tagLink))
+                  .attr('href', `/tags/${tag}/`)
+                  .attr('title', `View posts with the tag: ${tag}`)
+                  .children([`#${tag}`]),
+                h.span
+                  .class(c(tagsStyle.count))
+                  .children([`- ${tagged(tag).length} Post${tagged(tag).length > 1 ? 's' : ''}`]),
+              ]),
+            ),
+        ),
+      ]);
     case 'Post': {
       const post = posts.find((p) => p.id === route.slug);
       if (post) return article(post, true);
@@ -796,114 +682,94 @@ export function pageView(model: Model, h: HtmlBuilder<Message>): Html {
       if (page)
         return page.id === 'admonitions-demo'
           ? article(page, false)
-          : h.div(
-              [c(about.content)],
-              [
-                h.div(
-                  [h.Class(`prose ${stylex.props(about.prose).className ?? ''}`)],
-                  nodes(page.body),
-                ),
-              ],
-            );
+          : h.div
+              .class(c(about.content))
+              .children([
+                h.div
+                  .class(`prose ${stylex.props(about.prose).className ?? ''}`)
+                  .children(nodes(page.body)),
+              ]);
       break;
     }
     case 'Speaking':
-      return h.div(
-        [c(speaking.page)],
-        [
-          h.div(
-            [c(speaking.content)],
-            [
-              h.div(
-                [],
-                [
-                  h.h1([c(speaking.pageTitle)], ['My Conference Talks']),
-                  h.p(
-                    [c(speaking.introduction)],
-                    ["A collection of talks I've given at various conferences."],
-                  ),
-                ],
-              ),
-              h.section(
-                [h.AriaLabel('Talk list'), h.Class('h-feed')],
-                [
-                  h.div(
-                    [c(speaking.talkList)],
-                    [...contentData]
-                      .sort((a, b) => new Date(b.date).valueOf() - new Date(a.date).valueOf())
-                      .map((talk) =>
-                        h.div(
-                          [c(speaking.talk)],
-                          [
-                            h.div(
-                              [c(speaking.talkMeta)],
-                              [
-                                h.time(
-                                  [c(speaking.metadata), h.Attribute('datetime', talk.date)],
-                                  [getFormattedDate(talk.date)],
-                                ),
-                                ...(talk.videoHref
-                                  ? [
-                                      h.a(
-                                        [c(speaking.videoLink), h.Href(talk.videoHref)],
-                                        ['Watch Video'],
-                                      ),
-                                    ]
-                                  : []),
-                              ],
+      return h.div.class(c(speaking.page)).children([
+        h.div.class(c(speaking.content)).children([
+          h.div.children([
+            h.h1.class(c(speaking.pageTitle)).children(['My Conference Talks']),
+            h.p
+              .class(c(speaking.introduction))
+              .children(["A collection of talks I've given at various conferences."]),
+          ]),
+          h.section
+            .attr('aria-label', 'Talk list')
+            .class('h-feed')
+            .children([
+              h.div.class(c(speaking.talkList)).children(
+                [...contentData]
+                  .sort((a, b) => new Date(b.date).valueOf() - new Date(a.date).valueOf())
+                  .map((talk) =>
+                    h.div.class(c(speaking.talk)).children([
+                      h.div.class(c(speaking.talkMeta)).children([
+                        h.time
+                          .class(c(speaking.metadata))
+                          .attr('datetime', talk.date)
+                          .children([getFormattedDate(talk.date)]),
+                        ...(talk.videoHref
+                          ? [
+                              h.a
+                                .class(c(speaking.videoLink))
+                                .attr('href', talk.videoHref)
+                                .children(['Watch Video']),
+                            ]
+                          : []),
+                      ]),
+                      h.div
+                        .class(c(speaking.talkContent))
+                        .children([
+                          h.h2
+                            .class(c(speaking.talkTitle, !talk.href && speaking.talkTitleText))
+                            .children(
+                              talk.href
+                                ? [
+                                    h.a
+                                      .class(c(speaking.talkTitleLink))
+                                      .attr('href', talk.href)
+                                      .children([talk.title]),
+                                  ]
+                                : [talk.title],
                             ),
-                            h.div(
-                              [c(speaking.talkContent)],
-                              [
-                                h.h2(
-                                  [c(speaking.talkTitle, !talk.href && speaking.talkTitleText)],
-                                  talk.href
-                                    ? [
-                                        h.a(
-                                          [c(speaking.talkTitleLink), h.Href(talk.href)],
-                                          [talk.title],
-                                        ),
-                                      ]
-                                    : [talk.title],
-                                ),
-                                h.p([c(speaking.event)], [`${talk.event}, ${talk.location}`]),
-                                ...(talk.desc ? [h.p([c(speaking.description)], [talk.desc])] : []),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+                          h.p
+                            .class(c(speaking.event))
+                            .children([`${talk.event}, ${talk.location}`]),
+                          ...(talk.desc
+                            ? [h.p.class(c(speaking.description)).children([talk.desc])]
+                            : []),
+                        ]),
+                    ]),
                   ),
-                ],
               ),
-            ],
-          ),
-        ],
-      );
+            ]),
+        ]),
+      ]);
     case 'NotFound':
       break;
   }
-  return h.div(
-    [],
-    [
-      h.h1([c(missing.pageTitle)], ['404 | Oops something went wrong']),
-      h.p([c(missing.guidance)], ['Please use the navigation to find your way back']),
-      h.div(
-        [c(missing.imageContainer)],
-        [
-          h.img([
-            h.Src('https://libraryofjuggling.com/JugglingGifs/3balltricks/bostonmess.gif'),
-            h.Alt('A juggler doing the boston mess pattern'),
-            h.Attribute('loading', 'eager'),
-          ]),
-        ],
-      ),
-    ],
-  );
+  return h.div.children([
+    h.h1.class(c(missing.pageTitle)).children(['404 | Oops something went wrong']),
+    h.p.class(c(missing.guidance)).children(['Please use the navigation to find your way back']),
+    h.div
+      .class(c(missing.imageContainer))
+      .children([
+        h.img
+          .attr('src', 'https://libraryofjuggling.com/JugglingGifs/3balltricks/bostonmess.gif')
+          .attr('alt', 'A juggler doing the boston mess pattern')
+          .attr('loading', 'eager'),
+      ]),
+  ]);
 }
 
-function socialView(h: HtmlBuilder<Message>): Html {
-  const c = (...s: Styles) => h.Class(stylex.props(...s).className ?? '');
+function socialView(h: Html.H<Message>): View.Content<Message> {
+  const c = (...s: Styles) => stylex.props(...s).className ?? '';
   const links = [
     ['GitHub', 'https://github.com/edmundmiller', true],
     ['Mastodon', 'https://genomic.social/@emiller', true],
@@ -911,45 +777,27 @@ function socialView(h: HtmlBuilder<Message>): Html {
     ['Discord', 'https://discordapp.com/users/EdmundM', false],
     ['email', 'mailto:hello@edmundmiller.dev', true],
   ] as const;
-  return h.div(
-    [c(social.socialList)],
-    [
-      h.p([], ['Find me on']),
-      h.ul(
-        [c(social.links)],
-        links.map(([name, url, me]) =>
-          h.li(
-            [c(social.item)],
-            [
-              h.a(
-                [
-                  c(social.link),
-                  h.Href(url),
-                  h.Attribute('target', '_blank'),
-                  h.Attribute('rel', `noopener noreferrer ${me ? 'me authn' : ''}`),
-                  h.DataAttribute('goatcounter-event', `social-${name.toLowerCase()}`),
-                ],
-                [
-                  h.svg(
-                    [
-                      c(social.icon),
-                      h.Attribute('viewBox', '0 0 24 24'),
-                      h.Attribute('aria-hidden', 'true'),
-                    ],
-                    [
-                      h.path([
-                        h.Attribute('fill', 'currentColor'),
-                        h.Attribute('d', socialPaths[name]),
-                      ]),
-                    ],
-                  ),
-                  h.span([c(social.accessibleLabel)], [name]),
-                ],
-              ),
-            ],
-          ),
-        ),
+  return h.div.class(c(social.socialList)).children([
+    h.p.children(['Find me on']),
+    h.ul.class(c(social.links)).children(
+      links.map(([name, url, me]) =>
+        h.li.class(c(social.item)).children([
+          h.a
+            .class(c(social.link))
+            .attr('href', url)
+            .attr('target', '_blank')
+            .attr('rel', `noopener noreferrer ${me ? 'me authn' : ''}`)
+            .attr('data-goatcounter-event', `social-${name.toLowerCase()}`)
+            .children([
+              h.svg
+                .class(c(social.icon))
+                .attr('viewBox', '0 0 24 24')
+                .attr('aria-hidden', 'true')
+                .children([h.path.attr('fill', 'currentColor').attr('d', socialPaths[name])]),
+              h.span.class(c(social.accessibleLabel)).children([name]),
+            ]),
+        ]),
       ),
-    ],
-  );
+    ),
+  ]);
 }

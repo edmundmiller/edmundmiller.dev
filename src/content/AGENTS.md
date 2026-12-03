@@ -19,7 +19,7 @@ that directory as a post.
   warning, danger, success, example, quote); add `collapsible="true"` and optionally
   `collapsed="true"`. Use more colons for an outer nested callout. Videos use
   `::youtube{id="VIDEO_ID_11" title="Accessible title"}`. Images use normal Markdown paths.
-- Content becomes typed data rendered by Foldkit. Interactive content must add a Message/update
+- Content becomes typed data rendered by Effect UI. Interactive content must add a Message/update
   case, not a DOM listener or another framework's component.
 
 ## Voice and prose

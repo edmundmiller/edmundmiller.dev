@@ -40,7 +40,7 @@ test('hydration preserves articles and widget state through shell interactions',
   const query = dialog.getByRole('searchbox', { name: 'Search', exact: true });
   await expect(query).toBeFocused();
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
-  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
   await expect(page.locator('#main')).toHaveAttribute('inert', '');
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
   await query.press('Shift+Tab');
@@ -66,14 +66,14 @@ test('hydration preserves articles and widget state through shell interactions',
   await expect(dialog).not.toBeVisible();
   // The shortcut restores its original focus; clicking Search restores that trigger instead.
   await expect(theme).toBeFocused();
-  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(page.locator('#main')).not.toHaveAttribute('inert', '');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(query).toHaveValue('nextflow');
   await expect(query).toBeFocused();
   await query.press('/');
   await expect(query).toHaveValue('nextflow/');
-  // Search is Foldkit state: both Escape and Close preserve the query.
+  // Search is application state: both Escape and Close preserve the query.
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
@@ -90,7 +90,7 @@ test('hydration preserves articles and widget state through shell interactions',
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('#main')).toBeFocused();
   await expect(page.locator('#main')).not.toHaveAttribute('inert', '');
-  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',

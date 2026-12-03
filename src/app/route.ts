@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
-import { defineRouteUnion } from 'foldkit/route';
+import { UiSchema } from 'effect/ui';
 import content from '../generated/content.json';
 
-export const Route = defineRouteUnion({
+export const Route = UiSchema.TaggedEnum({
   Home: {},
   Posts: { page: Schema.Number },
   Tags: {},

@@ -1,90 +1,68 @@
-import * as Dialog from '@foldkit/ui/dialog';
-import { Option } from 'effect';
-import { Command, Mount, Subscription, click, expect, given, role, scene } from 'foldkit/scene';
-import { fromString } from 'foldkit/url';
-import { test } from 'vitest';
-import { ApplyTheme, init, Message, PageEffects, update } from './model';
-import { view } from './view';
+import { Effect } from 'effect';
+import { Component } from 'effect/ui';
+import { HtmlLocator as L, HtmlScene } from 'effect/ui/html/testing';
+import { Story } from 'effect/ui/testing';
+import { Dialog, DialogEvents } from 'effect/ui/kit';
+import { expect, test } from 'vitest';
+import { ApplyTheme, init, Message, PageEffects } from './model';
+import { Route } from './route';
+import { App } from './view';
 import { MountLogo } from './widgets';
 
-const articleUrl = Option.getOrThrow(
-  fromString('https://edmundmiller.dev/posts/seqera-containers-part-1/'),
-);
-const initial = { ...init(articleUrl).model, isReady: true };
+const pathname = '/posts/seqera-containers-part-1/';
+const initial = { ...init(pathname), isReady: true };
 
-test('menu and search controls coordinate opening, closing, and query preservation', () => {
-  scene(
-    { update, view },
-    given({ ...initial, searchQuery: 'nextflow' }),
-    Mount.resolve(MountLogo, Message.CompletedMountLogo()),
-    click(role('button', { name: 'Open main menu' })),
-    expect(role('button', { name: 'Close main menu' })).toHaveAttr('aria-expanded', 'true'),
-    Subscription.emit(Message.PressedEscape()),
-    expect(role('button', { name: 'Open main menu' })).toHaveAttr('aria-expanded', 'false'),
-    Command.expectNone(),
-    click(role('button', { name: 'Open main menu' })),
-    click(role('button', { name: 'Search' })),
-    expect(role('button', { name: 'Open main menu' })).toHaveAttr('aria-expanded', 'false'),
-    Command.resolve(Dialog.ShowDialog, Dialog.Message.SucceededShowDialog()),
-    Mount.resolve(Dialog.AcquireResources, Dialog.Message.SucceededAcquireResources()),
-    expect(role('searchbox', { name: 'Search' })).toHaveValue('nextflow'),
-    click(role('button', { name: 'Close' })),
-    Command.resolve(Dialog.CloseDialog, Dialog.Message.CompletedCloseDialog()),
-    Mount.expectEnded(Dialog.AcquireResources),
-    expect(role('searchbox', { name: 'Search' })).toBeAbsent(),
-    Subscription.emit(Message.PressedEscape()),
-    Command.expectNone(),
-    click(role('button', { name: 'Search' })),
-    Command.resolve(Dialog.ShowDialog, Dialog.Message.SucceededShowDialog()),
-    Mount.resolve(Dialog.AcquireResources, Dialog.Message.SucceededAcquireResources()),
-    expect(role('searchbox', { name: 'Search' })).toHaveValue('nextflow'),
-    click(role('button', { name: 'Close' })),
-    Command.resolve(Dialog.CloseDialog, Dialog.Message.CompletedCloseDialog()),
-    Mount.expectEnded(Dialog.AcquireResources),
-  );
-});
+test('menu and search controls coordinate opening, closing, and query preservation', () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(App, { pathname });
+    s.given({ ...initial, searchQuery: 'nextflow' })
+      .expectMount(MountLogo())
+      .click(L.role('button', { name: 'Open main menu' }))
+      .expect(L.role('button', { name: 'Close main menu' }))
+      .toHaveAttribute('aria-expanded', 'true')
+      .fireDocument('keydown', { key: 'Escape' })
+      .expect(L.role('button', { name: 'Open main menu' }))
+      .toHaveAttribute('aria-expanded', 'false')
+      .expectNone()
+      .click(L.role('button', { name: 'Open main menu' }))
+      .click(L.role('button', { name: 'Search' }))
+      .expect(L.role('button', { name: 'Open main menu' }))
+      .toHaveAttribute('aria-expanded', 'false')
+      .expect(L.role('searchbox', { name: 'Search' }))
+      .toHaveValue('nextflow')
+      .childEmit(Dialog, 'site-search', DialogEvents.RequestedClose({ reason: 'close-press' }))
+      .expect(L.role('searchbox', { name: 'Search' }))
+      .toBeAbsent()
+      .click(L.role('button', { name: 'Search' }))
+      .expect(L.role('searchbox', { name: 'Search' }))
+      .toHaveValue('nextflow')
+      .childEmit(Dialog, 'site-search', DialogEvents.RequestedClose({ reason: 'escape-key' }))
+      .expect(L.role('searchbox', { name: 'Search' }))
+      .toBeAbsent();
+  }).pipe(Effect.scoped, Effect.runPromise));
 
-test('callouts survive shell changes and same-page navigation but reset on leaving the page', () => {
-  scene(
-    { update, view },
-    given(initial),
-    Mount.resolve(MountLogo, Message.CompletedMountLogo()),
-    click(role('button', { name: 'Timeline' })),
-    expect(role('button', { name: 'Timeline' })).toHaveAttr('aria-expanded', 'false'),
-    click(role('switch', { name: 'Dark theme' })),
-    Command.resolve(ApplyTheme, Message.CompletedApplyTheme()),
-    expect(role('button', { name: 'Timeline' })).toHaveAttr('aria-expanded', 'false'),
-    // Routing notifications come from the runtime; actual link/history behavior stays in Playwright.
-    Subscription.emit(Message.ChangedUrl({ url: articleUrl })),
-    Command.resolveAllExact([
-      PageEffects({ scroll: false, track: false }),
-      Message.CompletedPageEffects(),
-    ]),
-    expect(role('button', { name: 'Timeline' })).toHaveAttr('aria-expanded', 'false'),
-    click(role('button', { name: 'Open main menu' })),
-    Subscription.emit(
-      Message.ChangedUrl({
-        url: Option.getOrThrow(fromString('https://edmundmiller.dev/about/')),
-      }),
-    ),
-    Command.resolveAllExact([
-      PageEffects({ scroll: false, track: true }),
-      Message.CompletedPageEffects(),
-    ]),
-    expect(role('heading', { level: 1 })).toHaveText('About Edmund Miller'),
-    expect(role('button', { name: 'Open main menu' })).toHaveAttr('aria-expanded', 'false'),
-    expect(role('switch', { name: 'Dark theme' })).toBeChecked(),
-    click(role('button', { name: 'Search' })),
-    Command.resolve(Dialog.ShowDialog, Dialog.Message.SucceededShowDialog()),
-    Mount.resolve(Dialog.AcquireResources, Dialog.Message.SucceededAcquireResources()),
-    Subscription.emit(Message.ChangedUrl({ url: articleUrl })),
-    Command.resolveAllExact(
-      [Dialog.CloseDialog, Dialog.Message.CompletedCloseDialog()],
-      [PageEffects({ scroll: false, track: true }), Message.CompletedPageEffects()],
-    ),
-    Mount.expectEnded(Dialog.AcquireResources),
-    expect(role('button', { name: 'Timeline' })).toHaveAttr('aria-expanded', 'true'),
-    Subscription.emit(Message.PressedEscape()),
-    Command.expectNone(),
-  );
-});
+test('callouts survive shell changes and same-page navigation but reset on leaving the page', () =>
+  Effect.gen(function* () {
+    const s = yield* Story.make(App, { pathname });
+    s.given(initial).send(Message.ClickedCallout({ id: 'timeline', expanded: false }));
+    s.send(Message.ClickedTheme()).resolve(ApplyTheme, Component.noop);
+    expect(s.model.callouts.timeline).toBe(false);
+    s.send(Message.ChangedUrl({ pathname }))
+      .expectExact(PageEffects.make({ scroll: false, track: false }))
+      .resolve(PageEffects, Component.noop);
+    expect(s.model.callouts.timeline).toBe(false);
+    s.send(Message.ClickedMenu())
+      .send(Message.ChangedUrl({ pathname: '/about/' }))
+      .expectExact(PageEffects.make({ scroll: false, track: true }))
+      .resolve(PageEffects, Component.noop);
+    expect(s.model.route).toEqual(Route.Page({ id: 'about' }));
+    expect(s.model.isMenuOpen).toBe(false);
+    expect(s.model.theme).toBe('dark');
+    s.send(Message.RequestedSearch())
+      .send(Message.ChangedUrl({ pathname }))
+      .expectExact(PageEffects.make({ scroll: false, track: true }))
+      .resolve(PageEffects, Component.noop);
+    expect(s.model.isSearchOpen).toBe(false);
+    expect(s.model.callouts).toEqual({});
+    s.send(Message.PressedEscape()).expectNone();
+  }).pipe(Effect.scoped, Effect.runPromise));

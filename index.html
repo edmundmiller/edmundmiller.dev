@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content="Effect UI" />
+    <meta name="theme-color" content="" />
+    <link href="/favicon.ico" rel="icon" sizes="any" />
+    <link href="/icon.svg" rel="icon" type="image/svg+xml" />
+    <link href="/apple-touch-icon.png" rel="apple-touch-icon" />
+    <link href="/manifest.webmanifest" rel="manifest" />
+    <link
+      rel="preload"
+      href="/fonts/geist-pixel/GeistPixel-Square.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/geist-pixel/GeistPixel-Grid.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link href="/sitemap-index.xml" rel="sitemap" />
+    <link href="/rss.xml" rel="alternate" title="Edmund Miller" type="application/rss+xml" />
+    <link href="https://webmention.io/edmundmiller.dev/webmention" rel="webmention" />
+    <script>
+      (() => {
+        let t;
+        try {
+          t = localStorage.getItem('theme');
+        } catch {}
+        document.documentElement.dataset.theme =
+          t === 'light' || t === 'dark'
+            ? t
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+      })();
+    </script>
+    <script
+      src="https://ampcode.com/w/pw_RKfjOYzjHUryv3I_8omJo0DPTMfeqRki4153vgFyGF4.js"
+      async
+    ></script>
+    <script
+      data-goatcounter="https://emiller.goatcounter.com/count"
+      async
+      src="https://gc.zgo.at/count.js"
+    ></script>
+    <script type="module" src="/src/app/entry.ts"></script>
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+  </body>
+</html>

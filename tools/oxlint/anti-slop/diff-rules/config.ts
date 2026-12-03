@@ -52,11 +52,11 @@ export interface DiffRulesConfig {
 }
 
 export interface ResolvedConfig {
-  readonly backend?: BackendName;
+  readonly backend: BackendName | undefined;
   readonly ci: "skip" | "fail";
-  readonly model?: string;
-  readonly command?: string;
-  readonly purpose?: string;
+  readonly model: string | undefined;
+  readonly command: string | undefined;
+  readonly purpose: string | undefined;
   readonly exclude: ReadonlyArray<string>;
   readonly rules: ReadonlyArray<DiffRule>;
   readonly maxChunkChars: number;
