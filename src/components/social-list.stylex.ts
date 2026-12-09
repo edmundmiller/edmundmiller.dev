@@ -18,6 +18,7 @@ export const styles = stylex.create({
     alignItems: 'center',
     columnGap: '0.5rem',
     display: 'flex',
+    flexWrap: 'wrap',
   },
   item: {
     display: 'flex',

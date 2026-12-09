@@ -48,9 +48,11 @@ export const styles = stylex.create({
       default: 0,
       [small]: '1rem',
     },
+    maxWidth: '100%',
   },
   credit: {
     display: 'inline-block',
+    maxWidth: '100%',
   },
   navigation: {
     columnGap: {
@@ -58,6 +60,9 @@ export const styles = stylex.create({
       [small]: 0,
     },
     display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    maxWidth: '100%',
   },
   navigationLink: {
     paddingBlock: {

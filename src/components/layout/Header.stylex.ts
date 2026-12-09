@@ -18,11 +18,13 @@ export const styles = stylex.create({
   header: {
     alignItems: 'center',
     display: 'flex',
+    flexWrap: 'wrap',
     paddingInlineStart: {
       default: 0,
       [small]: '4rem',
     },
     position: 'relative',
+    rowGap: '1rem',
     marginBottom: '7rem',
   },
   homeLink: {
@@ -31,6 +33,8 @@ export const styles = stylex.create({
       default: 'inline-flex',
       [small]: 'inline-block',
     },
+    flexWrap: 'wrap',
+    maxWidth: '100%',
   },
   identity: {
     display: 'flex',
@@ -42,12 +46,15 @@ export const styles = stylex.create({
       default: 'static',
       [small]: 'relative',
     },
+    maxWidth: '100%',
+    minWidth: 0,
   },
   menuButton: {
     display: {
       default: 'block',
       [small]: 'none',
     },
+    flexShrink: 0,
     marginInlineStart: '1rem',
     position: 'relative',
     height: '1.75rem',
@@ -141,6 +148,7 @@ export const styles = stylex.create({
       default: 'column',
       [small]: 'row',
     },
+    flexWrap: 'wrap',
     marginInlineStart: {
       default: 0,
       [small]: '-1rem',
@@ -155,11 +163,15 @@ export const styles = stylex.create({
       [small]: 'auto',
     },
     marginTop: {
-      default: 0,
+      default: '0.75rem',
       [small]: '0.25rem',
     },
+    maxWidth: {
+      default: 'none',
+      [small]: '100%',
+    },
     top: {
-      default: '3.5rem',
+      default: '100%',
       [small]: 'auto',
     },
   },

@@ -87,10 +87,10 @@ export const styles = stylex.create({
   },
   post: {
     columnGap: '0.5rem',
-    display: 'flex',
-    flexDirection: {
-      default: 'column',
-      [small]: 'row',
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'minmax(0, 1fr)',
+      [small]: '120px minmax(0, 1fr)',
     },
   },
   allPostsLink: {

@@ -1,8 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import { colors, effects, motion } from '../../styles/tokens.stylex';
 
+const small = '@media (min-width: 640px)';
+
 export const styles = stylex.create({
   date: {
+    gridRow: {
+      default: 'auto',
+      [small]: 'span 2',
+    },
     color: {
       default: colors.muted,
       ':is([data-theme="dark"] *)': colors.mutedDark,
@@ -10,6 +16,10 @@ export const styles = stylex.create({
     minWidth: '120px',
   },
   description: {
+    gridColumn: {
+      default: 'auto',
+      [small]: 2,
+    },
     overflow: 'hidden',
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 3,

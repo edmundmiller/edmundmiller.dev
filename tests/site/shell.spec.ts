@@ -1,5 +1,52 @@
 import { expect, test } from '@playwright/test';
 
+test.describe('publication calendar dates', () => {
+  test.use({ timezoneId: 'America/Chicago' });
+
+  test('date-only publication dates survive hydration and navigation without shifting', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByRole('switch', { name: 'Dark theme' })).toBeEnabled();
+    const article = page.getByRole('link', {
+      name: 'Richard Hamming: You and Your Research (full text)',
+      exact: true,
+    });
+    await expect(page.locator('li').filter({ has: article }).locator('time')).toHaveText(
+      'Aug 22, 2026',
+    );
+    await article.click();
+    const published = page.locator('main time[datetime="2026-08-22T00:00:00.000Z"]').first();
+    await expect(published).toHaveText('August 22, 2026');
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Dark theme' })).toBeEnabled();
+    await expect(published).toHaveText('August 22, 2026');
+  });
+});
+
+test('homepage controls remain reachable with enlarged text', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('switch', { name: 'Dark theme' })).toBeEnabled();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    document.documentElement.style.fontSize = '200%';
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const control of [
+    page.getByRole('button', { name: 'Search', exact: true }),
+    page.getByRole('switch', { name: 'Dark theme' }),
+    page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Speaking' }),
+  ]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const email = page.getByRole('link', { name: 'email', exact: true });
+  await email.scrollIntoViewIfNeeded();
+  await expect(email).toBeInViewport({ ratio: 1 });
+});
+
 test('hydration preserves articles and widget state through shell interactions', async ({
   page,
 }) => {
@@ -146,7 +193,7 @@ test('cross-page fragments and analytics use the committed destination', async (
 });
 
 test('narrow navigation, history, and system theme remain usable', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/');
   const theme = page.getByRole('switch');
   await expect(theme).toBeEnabled();
@@ -187,6 +234,11 @@ test('narrow navigation, history, and system theme remain usable', async ({ page
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
   await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const footerLink = page
+    .getByRole('navigation', { name: 'More on this site' })
+    .getByRole('link', { name: 'Speaking' });
+  await footerLink.scrollIntoViewIfNeeded();
+  await expect(footerLink).toBeInViewport({ ratio: 1 });
   await page.reload();
   await expect(theme).toBeEnabled();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

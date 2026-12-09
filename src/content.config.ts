@@ -8,7 +8,7 @@ export function contentId(entry: string, data: Record<string, unknown>): string 
 }
 
 const metadata = {
-  title: z.string().max(78),
+  title: z.string().trim().min(1).max(78),
   description: z.string().min(30).max(283),
   publishDate: z.coerce.date(),
   updatedDate: z.coerce.date().optional(),

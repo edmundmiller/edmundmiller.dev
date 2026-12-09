@@ -5,5 +5,6 @@ export const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
+    overflowWrap: 'anywhere',
   },
 });

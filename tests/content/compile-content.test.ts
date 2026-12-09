@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { compileContent } from '../../scripts/compile-content';
 import type { ContentNode } from '../../src/content/types';
+import { pageSchema, postSchema } from '../../src/content.config';
 
 function flatten(nodes: ContentNode[]): ContentNode[] {
   return nodes.flatMap((node) => [node, ...('children' in node ? flatten(node.children) : [])]);
@@ -164,5 +165,18 @@ console.log(answer);
   } finally {
     process.chdir(cwd);
     await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+test('post and page titles must contain readable text', () => {
+  const metadata = {
+    description: 'A sufficiently long description for this title validation fixture.',
+    publishDate: '2026-08-22',
+  };
+  for (const schema of [postSchema, pageSchema]) {
+    for (const title of ['', ' \t\n ']) {
+      assert.equal(schema.safeParse({ ...metadata, title }).success, false);
+    }
+    assert.equal(schema.parse({ ...metadata, title: '  nf-test  ' }).title, 'nf-test');
   }
 });
