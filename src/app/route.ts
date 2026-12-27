@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
-import content from '../generated/content.json';
+import content from '../generated/index.json';
 
 export const Route = UiSchema.TaggedEnum({
   Home: {},

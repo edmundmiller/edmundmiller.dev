@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import type { View } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
-import content from '../generated/content.json';
+import content from '../generated/index.json';
+import { talks, withBody, type Preview } from './route-content';
 import type { ContentNode, ContentPage } from '../content/types';
 import type { SiteMeta } from '../types';
 import { menuLinks, siteConfig } from '../site.config';
-import { contentData } from '../data/content.json';
 import { getFormattedDate } from '../utils/date';
 import { createAuthorInfo } from '../utils/github';
 import { generateToc, type TocItem } from '../utils/generate-toc';
@@ -37,7 +37,7 @@ import { styles as contentStyles } from './content.stylex';
 type Child = View.Content<Message> | string;
 type Styles = (stylex.CompiledStyles | boolean | null | undefined)[];
 
-const { posts: allPosts, pages } = content as { posts: ContentPage[]; pages: ContentPage[] };
+const { posts: allPosts, pages }: { posts: Preview[]; pages: Preview[] } = content;
 const posts = allPosts
   .filter((post) => !import.meta.env.PROD || !post.draft)
   .sort(
@@ -271,7 +271,7 @@ export function pageView(model: Model, h: Html.H<Message>): View.Content<Message
           ]),
         ]);
     });
-  const postPreview = (post: ContentPage, heading = true) => [
+  const postPreview = (post: Preview, heading = true) => [
     h.time
       .class(semantic('dt-published', preview.date))
       .attr('datetime', post.updatedDate ?? post.publishDate ?? '')
@@ -674,20 +674,20 @@ export function pageView(model: Model, h: Html.H<Message>): View.Content<Message
       ]);
     case 'Post': {
       const post = posts.find((p) => p.id === route.slug);
-      if (post) return article(post, true);
+      if (post) return article(withBody(post), true);
       break;
     }
     case 'Page': {
       const page = pages.find((p) => p.id === route.id);
       if (page)
         return page.id === 'admonitions-demo'
-          ? article(page, false)
+          ? article(withBody(page), false)
           : h.div
               .class(c(about.content))
               .children([
                 h.div
                   .class(`prose ${stylex.props(about.prose).className ?? ''}`)
-                  .children(nodes(page.body)),
+                  .children(nodes(withBody(page).body)),
               ]);
       break;
     }
@@ -705,7 +705,7 @@ export function pageView(model: Model, h: Html.H<Message>): View.Content<Message
             .class('h-feed')
             .children([
               h.div.class(c(speaking.talkList)).children(
-                [...contentData]
+                [...talks]
                   .sort((a, b) => new Date(b.date).valueOf() - new Date(a.date).valueOf())
                   .map((talk) =>
                     h.div.class(c(speaking.talk)).children([

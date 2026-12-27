@@ -1,5 +1,39 @@
 import { expect, test } from '@playwright/test';
 
+test('the homepage skips route content and navigation loads only the chosen body', async ({
+  page,
+  baseURL,
+}) => {
+  const downloads: Promise<string>[] = [];
+  page.on('response', (response) => {
+    if (
+      new URL(response.url()).origin === baseURL &&
+      ['script', 'fetch'].includes(response.request().resourceType())
+    ) {
+      downloads.push(response.text());
+    }
+  });
+  const home = await page.goto('/');
+  await expect(page.getByRole('switch')).toBeEnabled();
+  const excerpt = 'is the only plotting library';
+  const initial = [await home!.text(), ...(await Promise.all(downloads))].join('');
+  expect(initial).not.toContain(excerpt);
+  expect(initial).not.toContain('Mathys shared this talk');
+  expect(initial).not.toContain('basic note admonition');
+  expect(initial).not.toContain('Seqera Webinar');
+  await page.locator('a[href="/posts/altair-upset/"]').click();
+  await expect(page.locator('.e-content')).toContainText(excerpt);
+  const loaded = (await Promise.all(downloads)).join('');
+  expect(loaded).toContain(excerpt);
+  expect(loaded).not.toContain('Mathys shared this talk');
+  expect(loaded).not.toContain('Seqera Webinar');
+  await page
+    .getByRole('navigation', { name: 'Main menu' })
+    .getByRole('link', { name: 'Speaking' })
+    .click();
+  await expect(page.getByRole('region', { name: 'Talk list' })).toContainText('Seqera Webinar');
+});
+
 test.describe('publication calendar dates', () => {
   test.use({ timezoneId: 'America/Chicago' });
 

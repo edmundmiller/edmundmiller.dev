@@ -5,7 +5,9 @@ import '../styles/prose.css';
 import '../styles/logo.css';
 import { App } from './view';
 import { installAnalytics } from './analytics';
+import { loadRouteContent } from './route-content';
 
+await loadRouteContent(location.pathname);
 const state = JSON.parse(document.getElementById('state')!.textContent!);
 HtmlHydrate.hydrate(
   App,

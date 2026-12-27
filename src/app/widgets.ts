@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Effect, Schema, Stream } from 'effect';
 import { Mount, type View } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
-import { scaleLinear } from 'd3-scale';
+import { nice, ticks } from 'd3-array';
 import { backingSize, paintColumn, resample } from '../components/dither-kit/dither-paint';
 import { PALETTE } from '../components/dither-kit/palette';
 import { Message } from './model';
@@ -23,8 +23,12 @@ export const MountLogo = Mount.makeStream('MountLogo', {}, (element: HTMLElement
 );
 
 type Datum = { year: string; posts: number };
-const maxPosts = (data: readonly Datum[]) =>
-  Math.max(1, ...data.map(({ posts }) => (Number.isFinite(posts) ? posts : 0)));
+function cadenceScale(data: readonly Datum[], bottom: number, top: number) {
+  const max = Math.max(1, ...data.map(({ posts }) => (Number.isFinite(posts) ? posts : 0)));
+  const [, ceiling] = nice(0, max, 10);
+  const y = (posts: number) => bottom * (1 - posts / ceiling) + top * (posts / ceiling);
+  return { y, ceiling };
+}
 
 // The canvas owns only pixels, not application state or DOM children. Effect UI
 // owns its lifetime; all selection is derived from the parent's selectedYear.
@@ -56,10 +60,7 @@ const MountCadence = Mount.makeStream(
             off.height = rows;
             const ink = off.getContext('2d');
             if (!ink) return;
-            const y = scaleLinear()
-              .domain([0, maxPosts(data)])
-              .nice()
-              .range([rows - 1, 0]);
+            const { y } = cadenceScale(data, rows - 1, 0);
             const top = resample(
               data.map(({ posts }) => y(Math.max(0, Number.isFinite(posts) ? posts : 0))),
               cols,
@@ -105,10 +106,7 @@ export const cadenceView = (
   const cls = (style: stylex.StyleXStyles) => stylex.props(style).className ?? '';
   const x = (index: number) =>
     data.length === 1 ? 332 : 36 + (index / Math.max(1, data.length - 1)) * 592;
-  const y = scaleLinear()
-    .domain([0, maxPosts(data)])
-    .nice()
-    .range([186, 10]);
+  const { y, ceiling } = cadenceScale(data, 186, 10);
   const selected = data.findIndex(({ year }) => year === selectedYear);
   const clear = Message.HoveredChartYear({ year: null });
   const step = Math.max(1, Math.ceil(data.length / 6));
@@ -167,7 +165,7 @@ export const cadenceView = (
           }),
         ]),
       // Keep label glyphs in CSS pixels when the SVG plot narrows.
-      ...y.ticks(4).map((tick) =>
+      ...ticks(0, ceiling, 4).map((tick) =>
         h.span
           .class(cls(styles.label))
           .style({ left: '4.375%', top: `${y(tick)}px`, transform: 'translate(-100%, -50%)' })

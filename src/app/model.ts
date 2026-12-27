@@ -3,6 +3,7 @@ import { Command, Component, Renderer, Subscription, UiSchema } from 'effect/ui'
 import { Html, HtmlSubscription } from 'effect/ui/html';
 import { Route, decodeUrlPart, isPagePath, routeFromPath } from './route';
 import { trackPageView } from './analytics';
+import { loadRouteContent } from './route-content';
 
 const Theme = Schema.Literals(['light', 'dark']);
 const SearchResult = Schema.Struct({
@@ -369,7 +370,16 @@ export const subscriptions = () => [
     Stream.merge(
       Stream.fromEventListener(window, 'popstate'),
       Stream.fromEventListener(window, 'hashchange'),
-    ).pipe(Stream.map(() => Message.ChangedUrl({ pathname: location.pathname }))),
+    ).pipe(
+      Stream.switchMap(() => {
+        const { pathname } = location;
+        return Stream.fromEffect(Effect.tryPromise(() => loadRouteContent(pathname))).pipe(
+          Stream.map(() => Message.ChangedUrl({ pathname })),
+          // A stale chunk after deployment can still be read as prerendered HTML.
+          Stream.catch(() => Stream.fromEffectDrain(Effect.sync(() => location.reload()))),
+        );
+      }),
+    ),
   ),
   Subscription.make('scroll', [], () =>
     Stream.fromEventListener(window, 'scroll').pipe(

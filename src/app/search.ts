@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { Html } from 'effect/ui/html';
-import content from '../generated/content.json';
+import content from '../generated/index.json';
 import { Message, searchInputRef, type Model } from './model';
 import { styles } from './search.stylex';
 

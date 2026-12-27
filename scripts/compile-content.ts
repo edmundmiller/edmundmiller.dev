@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { unified } from 'unified';
@@ -298,7 +298,18 @@ export async function compileContent({
       }
     }
   }
-  await mkdir('src/generated', { recursive: true });
+  // The client glob must never pick up deleted content or a previous dev build's drafts.
+  await rm('src/generated/bodies', { recursive: true, force: true });
+  await mkdir('src/generated/bodies', { recursive: true });
+  const writeBody = async ({ body, headings, ...metadata }: ContentPage) => {
+    const article = JSON.stringify({ body, headings });
+    const hash = createHash('sha256').update(article).digest('hex').slice(0, 20);
+    await writeFile(`src/generated/bodies/${hash}.json`, article);
+    return { ...metadata, hash };
+  };
+  const posts = await Promise.all(result.posts.map(writeBody));
+  const pages = await Promise.all(result.pages.map(writeBody));
+  await writeFile('src/generated/index.json', JSON.stringify({ posts, pages }));
   await writeFile('src/generated/content.json', `${JSON.stringify(result, null, 2)}\n`);
   await writeFile('src/generated/markdown.json', `${JSON.stringify(markdownBodies)}\n`);
   return result;
