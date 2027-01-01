@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@ai-sdk/anthropic": "4.0.105",
-    "@ai-sdk/openai-compatible": "3.0.92",
+    "@ai-sdk/openai-compatible": "3.0.112",
     "@ai-sdk/typesafe-ai": "3.0.40",
     "@flydotio/dockerfile": "0.7.10",
     "@iconify-json/mdi": "1.2.3",
