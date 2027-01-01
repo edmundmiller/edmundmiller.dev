@@ -4,8 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-E/XpCbCslXQm4pk41ERQpuIgon5+JdCabgfYBqWhSJ8=
-
 importers:
 
   .:
@@ -57,8 +55,8 @@ importers:
         specifier: 3.0.40
         version: 3.0.40(zod@4.6.7)
       '@flydotio/dockerfile':
-        specifier: 0.7.10
-        version: 0.7.10(@types/node@26.6.5)
+        specifier: 0.7.16
+        version: 0.7.16(@types/node@26.6.5)
       '@iconify-json/mdi':
         specifier: 1.2.3
         version: 1.2.3
@@ -614,8 +612,8 @@ packages:
   '@expressive-code/plugin-text-markers@0.44.3':
     resolution: {integrity: sha512-4Ae2xRSDV5kdWPsi40xWbOtoihbzM0zLVjQKkDAnD5KzFXl+6/kd+VhuWOlTRVaJ5cqGk++vCbAaf0MR1XbZlw==}
 
-  '@flydotio/dockerfile@0.7.10':
-    resolution: {integrity: sha512-dTXqBjCl7nFmnhlyeDjjPtX+sdfYBWFH9PUKNqAYttvBiczKcYXxr7/0A0wZ+g1FB1tmMzsOzedgr6xap/AB9g==}
+  '@flydotio/dockerfile@0.7.16':
+    resolution: {integrity: sha512-laP8cppFeKNFSt1Fsebmbd5kSBFHpBIVpdb/+OcH/ePFHh6If6AYg8yGxxgUEywFlL3Vl99yI37k5mDBg5gCUQ==}
     engines: {node: '>=16.0.0'}
     hasBin: true
 
@@ -1967,8 +1965,8 @@ packages:
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
 
-  diff@7.0.0:
-    resolution: {integrity: sha512-PJWHUb1RFevKCwaFA9RlG5tCd+FO5iRh9A8HEtkmBH2Li03iJriB6m6JIN4rGz3K3JLawI7/veA1xzRKP6ISBw==}
+  diff@8.0.4:
+    resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
     engines: {node: '>=0.3.1'}
 
   direction@2.0.1:
@@ -2011,6 +2009,9 @@ packages:
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
+
+  es-module-lexer@3.0.6:
+    resolution: {integrity: sha512-dxejjGGOnn4W1HOwgTTXHJS6aFcjtxe78wgC5RqzukY/OtlU7xkXmWN0EwNfYvMO1obVaWVrghLsyqm8ego/qw==}
 
   esbuild@0.28.1:
     resolution: {integrity: sha512-HrJrvZv5ayxBzPfwphOoNzkzOIIlifzk0KJrGK2c8R4+LKpMtpYLQeUdjnwjWv/LZlkH2laZk+4w78pi99D4Vw==}
@@ -3080,8 +3081,8 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  shell-quote@1.8.2:
-    resolution: {integrity: sha512-AzqKpGKjrj7EM6rKVQEPpB288oCfnrEIuyoT9cyF4nmGa7V8Zk6f7RRqYisX8X9m+Q7bd632aZW4ky7EhbQztA==}
+  shell-quote@1.12.1:
+    resolution: {integrity: sha512-sQ6hnTp4V2/qmAV5HniaAkzIuAO6BmdVkf4V98XJEXNP8PMDf5OLyPBGyia3cXuL24QSD3moZ36UFV3FgUyPZA==}
     engines: {node: '>= 0.4'}
 
   shiki@4.3.0:
@@ -3831,13 +3832,14 @@ snapshots:
     dependencies:
       '@expressive-code/core': 0.44.3
 
-  '@flydotio/dockerfile@0.7.10(@types/node@26.6.5)':
+  '@flydotio/dockerfile@0.7.16(@types/node@26.6.5)':
     dependencies:
       chalk: 5.4.1
-      diff: 7.0.0
+      diff: 8.0.4
       ejs: 3.1.10
+      es-module-lexer: 3.0.6
       inquirer: 12.5.0(@types/node@26.6.5)
-      shell-quote: 1.8.2
+      shell-quote: 1.12.1
       yargs: 17.7.2
     transitivePeerDependencies:
       - '@types/node'
@@ -4843,7 +4845,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  diff@7.0.0: {}
+  diff@8.0.4: {}
 
   direction@2.0.1: {}
 
@@ -4880,6 +4882,8 @@ snapshots:
   error-stack-parser-es@1.0.5: {}
 
   es-module-lexer@2.3.2: {}
+
+  es-module-lexer@3.0.6: {}
 
   esbuild@0.28.1:
     optionalDependencies:
@@ -6275,7 +6279,7 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  shell-quote@1.8.2: {}
+  shell-quote@1.12.1: {}
 
   shiki@4.3.0:
     dependencies:
