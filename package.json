@@ -50,7 +50,7 @@
     "unist-util-visit": "5.1.0"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "4.0.105",
+    "@ai-sdk/anthropic": "4.0.129",
     "@ai-sdk/openai-compatible": "3.0.92",
     "@ai-sdk/typesafe-ai": "3.0.40",
     "@flydotio/dockerfile": "0.7.10",
