@@ -3,25 +3,25 @@
     {
       "name": "agent-browser",
       "source": "https://github.com/vercel-labs/agent-browser",
-      "ref": "83e415154c6b846a224cd9458765da006fc1e578",
+      "ref": "e8d8cd2531f4b945c2d442b23cdadad7f80d3b80",
       "path": "skills/agent-browser"
     },
     {
       "name": "web-design-guidelines",
       "source": "https://github.com/vercel-labs/agent-skills",
-      "ref": "fb0282c76b8bbd709e1a5dadb32bb4aa463cdd9b",
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "path": "skills/web-design-guidelines"
     },
     {
       "name": "frontend-design",
       "source": "https://github.com/anthropics/skills",
-      "ref": "1f630fdf9259cec4a14913127dfd7c3b69ef72eb",
+      "ref": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "path": "skills/frontend-design"
     },
     {
       "name": "prototype",
       "source": "https://github.com/mattpocock/skills",
-      "ref": "ed37663cc5fbef691ddfecd080dff42f7e7e350d",
+      "ref": "0e33f2a861af32d7811f77f3ba76fdbd6726e003",
       "path": "skills/engineering/prototype"
     }
   ]
